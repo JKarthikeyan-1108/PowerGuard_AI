@@ -18,6 +18,7 @@ import com.powerguard.app.databinding.ActivityMainBinding;
 import com.powerguard.app.navigation.RoleNavigator;
 import com.powerguard.app.ui.components.LiveStatusPill;
 import com.powerguard.app.utils.NetworkMonitor;
+import com.powerguard.app.utils.WindowInsetsUtils;
 import com.powerguard.app.workers.TelemetrySyncWorker;
 
 /**
@@ -48,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsUtils.applyTopInsetPadding(binding.appBarLayout);
         setSupportActionBar(binding.topToolbar);
 
         UserRole currentRole = sessionManager.getUserRole();

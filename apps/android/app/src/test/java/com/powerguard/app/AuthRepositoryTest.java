@@ -99,6 +99,19 @@ public class AuthRepositoryTest {
         verify(sessionManager).clearSession();
     }
 
+    @Test
+    public void deleteMyAccountCallsDeleteMeAndClearsSession() throws Exception {
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody("{\"success\":true,\"deleted\":true,\"message\":\"Account and personal data permanently deleted.\"}"));
+
+        Resource<String> result = awaitTerminal(authRepository.deleteMyAccount());
+        assertNotNull(result);
+        assertEquals(Resource.Status.SUCCESS, result.status);
+        assertEquals("DELETE", mockWebServer.takeRequest().getMethod());
+        verify(sessionManager).clearSession();
+    }
+
     private <T> Resource<T> awaitTerminal(LiveData<Resource<T>> liveData) throws InterruptedException {
         final Resource<T>[] holder = new Resource[1];
         CountDownLatch latch = new CountDownLatch(1);

@@ -146,6 +146,36 @@ public class AuthRepository {
         return result;
     }
 
+    public LiveData<Resource<String>> deleteMyAccount() {
+        MutableLiveData<Resource<String>> result = new MutableLiveData<>();
+        result.setValue(Resource.loading(null));
+
+        apiService.deleteMyAccount().enqueue(new Callback<AuthModels.MessageResponse>() {
+            @Override
+            public void onResponse(
+                    @NonNull Call<AuthModels.MessageResponse> call,
+                    @NonNull Response<AuthModels.MessageResponse> response
+            ) {
+                if (response.isSuccessful()) {
+                    clearLocalSessionAndCache();
+                    String msg = response.body() != null && response.body().getMessage() != null
+                            ? response.body().getMessage()
+                            : "Account deleted.";
+                    result.postValue(Resource.success(msg));
+                } else {
+                    result.postValue(Resource.error(ApiErrorParser.parse(response), null));
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<AuthModels.MessageResponse> call, @NonNull Throwable t) {
+                result.postValue(Resource.error(ApiErrorParser.parseThrowable(t), null));
+            }
+        });
+
+        return result;
+    }
+
     public void clearLocalSessionAndCache() {
         SocketManager.getInstance().disconnect();
         sessionManager.clearSession();

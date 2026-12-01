@@ -17,6 +17,7 @@ import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.databinding.ActivitySplashBinding;
 import com.powerguard.app.navigation.RoleNavigator;
 import com.powerguard.app.utils.MotionUtils;
+import com.powerguard.app.utils.WindowInsetsUtils;
 import com.powerguard.app.viewmodel.AuthViewModel;
 
 /**
@@ -35,6 +36,7 @@ public class SplashActivity extends AppCompatActivity {
 
         binding = ActivitySplashBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsUtils.applySystemBarPadding(binding.getRoot());
 
         if (!MotionUtils.isReducedMotionEnabled(this)) {
             Drawable d = binding.splashBoltIcon.getDrawable();

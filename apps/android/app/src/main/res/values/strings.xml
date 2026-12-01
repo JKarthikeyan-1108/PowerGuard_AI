@@ -142,6 +142,11 @@
     <string name="profile_current_password">Current password</string>
     <string name="profile_new_password">New password</string>
     <string name="profile_update_password">Update Password</string>
+    <string name="profile_delete_account">Delete Account</string>
+    <string name="profile_delete_confirm_title">Delete PowerGuard Account?</string>
+    <string name="profile_delete_confirm_message">This permanently revokes your sessions, removes saved notification preferences and push tokens, unlinks assigned smart meters, and deletes or permanently anonymizes your account data. This cannot be undone.</string>
+    <string name="profile_delete_confirm_action">Delete Permanently</string>
+    <string name="action_cancel">Cancel</string>
 
     <!-- Utility Officer Module -->
     <string name="utility_overview_title">Utility Grid Operations</string>

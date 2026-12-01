@@ -23,8 +23,8 @@ android {
         applicationId "com.powerguard.app"
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName "1.0.0"
+        versionCode Integer.parseInt(propOrEnv("VERSION_CODE", "1"))
+        versionName propOrEnv("VERSION_NAME", "1.0.0")
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -68,8 +68,19 @@ android {
             if (signingConfigs.release.storeFile != null) {
                 signingConfig signingConfigs.release
             }
-            buildConfigField "String", "API_BASE_URL", "\"${propOrEnv("POWERGUARD_PROD_API_URL", "https://api.powerguard.example.com/api/")}\""
-            buildConfigField "String", "WS_URL", "\"${propOrEnv("POWERGUARD_PROD_WS_URL", "https://api.powerguard.example.com")}\""
+            def prodApiUrl = propOrEnv("POWERGUARD_PROD_API_URL", "https://api.powerguard.example.com/api/")
+            def prodWsUrl = propOrEnv("POWERGUARD_PROD_WS_URL", "https://api.powerguard.example.com")
+            if (prodApiUrl.startsWith("http://") || prodApiUrl.contains("localhost") || prodApiUrl.contains("127.0.0.1") || prodApiUrl.contains("10.0.2.2")) {
+                throw new GradleException("Release POWERGUARD_PROD_API_URL must be a public HTTPS URL (got: " + prodApiUrl + ")")
+            }
+            if (prodWsUrl.startsWith("http://") || prodWsUrl.contains("localhost") || prodWsUrl.contains("127.0.0.1") || prodWsUrl.contains("10.0.2.2")) {
+                throw new GradleException("Release POWERGUARD_PROD_WS_URL must use HTTPS (got: " + prodWsUrl + ")")
+            }
+            if (prodApiUrl.contains("example.com")) {
+                logger.warn("[PowerGuard Release] POWERGUARD_PROD_API_URL is still using placeholder example.com; override in local.properties or CI before Play Console upload.")
+            }
+            buildConfigField "String", "API_BASE_URL", "\"${prodApiUrl}\""
+            buildConfigField "String", "WS_URL", "\"${prodWsUrl}\""
             buildConfigField "boolean", "ENABLE_HTTP_LOGS", "false"
         }
     }

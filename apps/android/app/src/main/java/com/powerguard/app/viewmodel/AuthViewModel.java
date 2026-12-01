@@ -74,6 +74,10 @@ public class AuthViewModel extends ViewModel {
         observeAction(repository.logout());
     }
 
+    public void deleteAccount() {
+        observeAction(repository.deleteMyAccount());
+    }
+
     private void observeAuth(@NonNull LiveData<Resource<User>> source) {
         if (currentAuthSource != null) {
             authState.removeSource(currentAuthSource);

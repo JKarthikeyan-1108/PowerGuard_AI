@@ -224,5 +224,15 @@
             android:layout_marginTop="@dimen/pg_space_lg"
             android:text="@string/logout" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDeleteAccount"
+            style="@style/Widget.PowerGuard.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_sm"
+            android:text="@string/profile_delete_account"
+            android:textColor="@color/pg_status_critical"
+            app:strokeColor="@color/pg_status_critical" />
+
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

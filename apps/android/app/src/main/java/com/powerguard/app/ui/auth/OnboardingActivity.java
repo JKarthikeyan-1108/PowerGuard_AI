@@ -12,6 +12,7 @@ import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.R;
 import com.powerguard.app.databinding.ActivityOnboardingBinding;
 import com.powerguard.app.navigation.RoleNavigator;
+import com.powerguard.app.utils.WindowInsetsUtils;
 
 import java.util.Arrays;
 import java.util.List;
@@ -29,6 +30,7 @@ public class OnboardingActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityOnboardingBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsUtils.applySystemBarPadding(binding.getRoot());
 
         slides = Arrays.asList(
                 new OnboardingAdapter.Slide(

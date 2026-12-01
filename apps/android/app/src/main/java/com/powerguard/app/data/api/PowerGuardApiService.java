@@ -60,6 +60,9 @@ public interface PowerGuardApiService {
     @GET("auth/profile")
     Call<ApiResponse<User>> getProfile();
 
+    @DELETE("auth/me")
+    Call<AuthModels.MessageResponse> deleteMyAccount();
+
     // ── Consumer & Analytics ──────────────────────────────
     @GET("analytics/overview")
     Call<ApiResponse<ConsumerModels.DashboardOverview>> getAnalyticsOverview();

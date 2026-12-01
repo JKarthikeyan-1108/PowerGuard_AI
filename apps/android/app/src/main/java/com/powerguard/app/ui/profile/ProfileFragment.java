@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -11,6 +12,8 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.R;
@@ -109,6 +112,14 @@ public class ProfileFragment extends Fragment {
         });
 
         binding.btnSignOut.setOnClickListener(v -> authViewModel.logout());
+
+        binding.btnDeleteAccount.setOnClickListener(v ->
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.profile_delete_confirm_title)
+                        .setMessage(R.string.profile_delete_confirm_message)
+                        .setNegativeButton(R.string.action_cancel, null)
+                        .setPositiveButton(R.string.profile_delete_confirm_action, (d, w) -> authViewModel.deleteAccount())
+                        .show());
     }
 
     private void observeState() {
@@ -147,8 +158,11 @@ public class ProfileFragment extends Fragment {
         });
 
         authViewModel.getActionMessageState().observe(getViewLifecycleOwner(), res -> {
-            if (res != null && res.status == Resource.Status.SUCCESS) {
+            if (res == null) return;
+            if (res.status == Resource.Status.SUCCESS) {
                 RoleNavigator.openAuthCleared(requireActivity());
+            } else if (res.status == Resource.Status.ERROR && res.message != null) {
+                Toast.makeText(requireContext(), res.message, Toast.LENGTH_LONG).show();
             }
         });
     }
