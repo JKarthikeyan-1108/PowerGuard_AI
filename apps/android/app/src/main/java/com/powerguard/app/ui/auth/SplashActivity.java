@@ -1,11 +1,15 @@
 package com.powerguard.app.ui.auth;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
-import android.graphics.drawable.Animatable;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
@@ -27,6 +31,7 @@ import com.powerguard.app.viewmodel.AuthViewModel;
 public class SplashActivity extends AppCompatActivity {
 
     private ActivitySplashBinding binding;
+    private AnimatorSet logoAnimator;
     private boolean routed = false;
 
     @Override
@@ -39,10 +44,10 @@ public class SplashActivity extends AppCompatActivity {
         WindowInsetsUtils.applySystemBarPadding(binding.getRoot());
 
         if (!MotionUtils.isReducedMotionEnabled(this)) {
-            Drawable d = binding.splashBoltIcon.getDrawable();
-            if (d instanceof Animatable) {
-                ((Animatable) d).start();
-            }
+            startLogoPulseSequence();
+        } else {
+            binding.splashLottie.cancelAnimation();
+            binding.splashLottie.setProgress(0.35f);
         }
 
         SecureSessionManager session = PowerGuardApp.getInstance().getSessionManager();
@@ -54,7 +59,7 @@ public class SplashActivity extends AppCompatActivity {
                     routed = true;
                     RoleNavigator.openOnboardingCleared(this);
                 }
-            }, 900);
+            }, 1250);
             return;
         }
 
@@ -64,7 +69,7 @@ public class SplashActivity extends AppCompatActivity {
                     routed = true;
                     RoleNavigator.openAuthCleared(this);
                 }
-            }, 800);
+            }, 1150);
             return;
         }
 
@@ -81,5 +86,48 @@ public class SplashActivity extends AppCompatActivity {
             }
         });
         authViewModel.refreshSessionProfile();
+    }
+
+    private void startLogoPulseSequence() {
+        // Fade-breath + spring pop-in choreography matching PowerGuard brand animation
+        AnimatorSet fadeOut = new AnimatorSet();
+        fadeOut.playTogether(
+                ObjectAnimator.ofFloat(binding.splashBoltIcon, "alpha", 1f, 0.14f),
+                ObjectAnimator.ofFloat(binding.splashBoltIcon, "scaleX", 1f, 0.90f),
+                ObjectAnimator.ofFloat(binding.splashBoltIcon, "scaleY", 1f, 0.90f)
+        );
+        fadeOut.setDuration(550);
+        fadeOut.setInterpolator(new AccelerateDecelerateInterpolator());
+
+        AnimatorSet popIn = new AnimatorSet();
+        popIn.playTogether(
+                ObjectAnimator.ofFloat(binding.splashBoltIcon, "alpha", 0.14f, 1f),
+                ObjectAnimator.ofFloat(binding.splashBoltIcon, "scaleX", 0.90f, 1f),
+                ObjectAnimator.ofFloat(binding.splashBoltIcon, "scaleY", 0.90f, 1f)
+        );
+        popIn.setDuration(550);
+        popIn.setInterpolator(new OvershootInterpolator(1.3f));
+
+        logoAnimator = new AnimatorSet();
+        logoAnimator.playSequentially(fadeOut, popIn);
+        logoAnimator.setStartDelay(120);
+        logoAnimator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (!routed && !isFinishing() && !isDestroyed() && logoAnimator != null) {
+                    logoAnimator.start();
+                }
+            }
+        });
+        logoAnimator.start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (logoAnimator != null) {
+            logoAnimator.cancel();
+            logoAnimator = null;
+        }
+        super.onDestroy();
     }
 }

@@ -39,8 +39,8 @@
     </style>
 
     <style name="Theme.PowerGuard.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/pg_bg_canvas</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_powerguard_mark</item>
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_powerguard_splash_mark</item>
         <item name="postSplashScreenTheme">@style/Theme.PowerGuard</item>
     </style>
 </resources>

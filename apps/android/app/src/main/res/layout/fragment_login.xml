@@ -13,10 +13,10 @@
         android:padding="@dimen/pg_space_xl">
 
         <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_powerguard_mark" />
+            android:src="@drawable/ic_powerguard_logo" />
 
         <TextView
             style="@style/TextAppearance.PowerGuard.Display"
