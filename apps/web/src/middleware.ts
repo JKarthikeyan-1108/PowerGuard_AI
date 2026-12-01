@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-// Routes that don't require authentication
+// Routes that don't require authentication (and redirect authenticated users away)
 const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
+
+// Legal / compliance pages always accessible regardless of auth state (Play Store Policy)
+const OPEN_POLICY_PATHS = ['/privacy', '/account-deletion'];
 
 // Role-based route mapping — where each role's dashboard lives
 const ROLE_ROUTES: Record<string, string> = {
@@ -55,7 +58,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
     pathname.startsWith('/favicon') ||
-    pathname.includes('.')
+    pathname.includes('.') ||
+    OPEN_POLICY_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))
   ) {
     return NextResponse.next();
   }

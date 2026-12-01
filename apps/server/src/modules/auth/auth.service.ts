@@ -420,6 +420,71 @@ export class AuthService {
 
     return token;
   }
+
+  /**
+   * Self-service account & PII deletion for Play Console User Data Policy compliance.
+   * Unlinks owned meters, removes tokens/preferences/notifications/FCM settings,
+   * and either deletes the user row outright or scrubs PII if operational incident
+   * records must be retained by foreign-key constraints.
+   */
+  async deleteMyAccount(userId: string) {
+    const existing = await prisma.user.findUnique({ where: { id: userId } });
+    if (!existing) {
+      throw new AppError('User not found', 404);
+    }
+
+    const mode = await prisma.$transaction(async (tx) => {
+      await tx.refreshToken.deleteMany({ where: { userId } });
+      await tx.passwordResetToken.deleteMany({ where: { userId } });
+      await tx.setting.deleteMany({ where: { userId } });
+      await tx.notification.deleteMany({ where: { userId } });
+      await tx.notificationQueue.deleteMany({ where: { userId } });
+      await tx.deliveryLog.deleteMany({ where: { userId } });
+      await tx.userPreference.deleteMany({ where: { userId } });
+
+      // Detach hardware meters before deleting ConsumerProfile (onDelete: Restrict)
+      await tx.meter.updateMany({
+        where: { consumer: { userId } },
+        data: { consumerId: null },
+      });
+
+      const [createdIncidents, commentCount] = await Promise.all([
+        tx.incident.count({ where: { creatorId: userId } }),
+        tx.incidentComment.count({ where: { userId } }),
+      ]);
+
+      if (createdIncidents === 0 && commentCount === 0) {
+        await tx.user.delete({ where: { id: userId } });
+        return 'deleted';
+      }
+
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          email: `deleted-${userId}@deleted.powerguard.invalid`,
+          phone: null,
+          firstName: 'Deleted',
+          lastName: 'User',
+          passwordHash: null,
+          avatar: null,
+          googleId: null,
+          status: 'INACTIVE',
+        },
+      });
+      return 'anonymized';
+    });
+
+    await auditService.log(null, 'ACCOUNT_DELETED', 'auth', userId, { mode });
+    logger.info(`Account deleted/scrubbed for user ${userId} (${mode})`);
+
+    return {
+      deleted: true,
+      mode,
+      message: mode === 'deleted'
+        ? 'Account and personal data permanently deleted.'
+        : 'Personal information removed and account permanently deactivated.',
+    };
+  }
 }
 
 export const authService = new AuthService();

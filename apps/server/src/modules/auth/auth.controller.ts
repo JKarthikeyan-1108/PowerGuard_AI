@@ -212,6 +212,16 @@ export class AuthController {
     // Alias for getProfile — some clients use /me convention
     return this.getProfile(req, res, next);
   }
+
+  async deleteMyAccount(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const result = await authService.deleteMyAccount(req.user!.id);
+      clearAuthCookies(res);
+      res.json({ success: true, ...result });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const authController = new AuthController();

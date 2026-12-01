@@ -118,6 +118,11 @@ router.get('/profile', authenticate, authController.getProfile.bind(authControll
 router.get('/me', authenticate, authController.me.bind(authController));
 
 /**
+ * DELETE /api/auth/me - Self-service account & PII deletion (Google Play User Data Policy)
+ */
+router.delete('/me', authenticate, validateCsrf, authController.deleteMyAccount.bind(authController));
+
+/**
  * POST /api/auth/verify-email - Verify email using token from verification email
  */
 router.post('/verify-email', authLimiter, validate(verifyEmailSchema), authController.verifyEmail.bind(authController));

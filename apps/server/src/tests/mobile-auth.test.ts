@@ -84,4 +84,31 @@ describe('Mobile Bearer Auth Controller & CSRF Exemption', () => {
     expect(androidLogout.status).toBe(200);
     expect(androidLogout.body.success).toBe(true);
   });
+
+  it('supports authenticated Bearer self-service account deletion via DELETE /api/auth/me', async () => {
+    const token = jwt.sign({ id: 'u1', email: 'c@pg.io', role: 'CONSUMER' }, config.jwt.secret);
+    jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({
+      id: 'u1',
+      email: 'c@pg.io',
+      roles: [{ name: 'CONSUMER' }],
+      firstName: 'Alice',
+      lastName: 'Anderson',
+      status: 'ACTIVE',
+      organizationId: null,
+    } as any);
+    jest.spyOn(authService, 'deleteMyAccount').mockResolvedValue({
+      deleted: true,
+      mode: 'deleted',
+      message: 'Account and personal data permanently deleted.',
+    });
+
+    const res = await request(app)
+      .delete('/api/auth/me')
+      .set('X-Client-Platform', 'android')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.deleted).toBe(true);
+  });
 });
