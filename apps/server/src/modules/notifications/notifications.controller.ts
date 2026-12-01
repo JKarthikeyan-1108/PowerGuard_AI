@@ -65,6 +65,20 @@ export class NotificationsController {
       next(error);
     }
   }
+
+  async registerFcmToken(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const { fcmToken } = req.body;
+      if (!fcmToken || typeof fcmToken !== 'string') {
+        res.status(400).json({ success: false, error: 'fcmToken is required' });
+        return;
+      }
+      await notificationsService.registerFcmToken(req.user!.id, fcmToken);
+      res.status(200).json({ success: true, message: 'FCM token registered' });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const notificationsController = new NotificationsController();

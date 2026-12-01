@@ -7,9 +7,10 @@ import { createNotificationSchema, getNotificationsSchema } from './notification
 const router = Router();
 router.use(authenticate);
 
-// Preferences
+// Preferences & Push Token
 router.get('/preferences', notificationsController.getPreferences);
 router.patch('/preferences', notificationsController.updatePreferences);
+router.post('/fcm-token', notificationsController.registerFcmToken);
 
 // Notifications
 router.get('/', validate(getNotificationsSchema, 'query'), notificationsController.getNotifications);

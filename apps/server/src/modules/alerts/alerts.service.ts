@@ -12,7 +12,10 @@ export class AlertsService {
     if (type) where.type = type as any;
 
     if (requestUser.role === 'CONSUMER') {
-      where.userId = requestUser.id;
+      where.OR = [
+        { userId: requestUser.id },
+        { meter: { consumer: { userId: requestUser.id } } },
+      ];
     }
 
     return alertsRepository.findAlerts(where);

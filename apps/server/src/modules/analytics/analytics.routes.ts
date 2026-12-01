@@ -26,6 +26,9 @@ router.get('/consumer/consumption', analyticsController.getConsumerConsumptionHi
 // GET /api/analytics/consumer/bills
 router.get('/consumer/bills', analyticsController.getConsumerBillHistory);
 
+// GET /api/analytics/consumer/recommendations
+router.get('/consumer/recommendations', analyticsController.getConsumerRecommendations);
+
 // GET /api/analytics/theft-alerts
 router.get('/theft-alerts', analyticsController.getActiveTheftAlerts);
 

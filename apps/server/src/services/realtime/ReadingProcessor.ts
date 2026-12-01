@@ -3,6 +3,7 @@ import prisma from '../../config/database';
 import logger from '../../config/logger';
 import { getIO } from '../../socket';
 import { aiService } from '../ai.service';
+import { pushService } from '../push.service';
 
 export interface ReadingPayload {
   serialNumber: string;
@@ -22,7 +23,14 @@ export class ReadingProcessor {
     try {
       const meter = await prisma.meter.findUnique({
         where: { serialNumber: payload.serialNumber },
-        select: { id: true, consumerId: true, type: true, latitude: true, longitude: true }
+        select: {
+          id: true,
+          consumerId: true,
+          type: true,
+          latitude: true,
+          longitude: true,
+          consumer: { select: { userId: true } },
+        }
       });
 
       if (!meter) {
@@ -131,6 +139,14 @@ export class ReadingProcessor {
               severity: alertSeverity,
               createdAt: savedAlert.createdAt,
             });
+          }
+
+          if (meter.consumer?.userId) {
+            pushService.sendToUser(meter.consumer.userId, alertTitle, alertDesc, {
+              type: 'THEFT_DETECTED',
+              alertId: savedAlert.id,
+              meterId: meter.id,
+            }).catch(() => {});
           }
         }
       }

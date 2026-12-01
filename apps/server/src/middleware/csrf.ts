@@ -55,6 +55,13 @@ export function validateCsrf(req: Request, res: Response, next: NextFunction): v
     return next();
   }
 
+  // Native mobile clients authenticating via Bearer header (no session cookie) are exempt from browser cookie CSRF
+  const platform = (req.get('x-client-platform') || '').toLowerCase();
+  const hasBearer = req.headers.authorization?.startsWith('Bearer ');
+  if ((platform === 'android' || platform === 'mobile') && hasBearer && !req.cookies?.access_token) {
+    return next();
+  }
+
   const cookieToken = req.cookies?.[CSRF_COOKIE_NAME];
   const headerToken = req.headers[CSRF_HEADER_NAME] as string | undefined;
 

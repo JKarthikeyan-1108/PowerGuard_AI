@@ -175,6 +175,73 @@ export class AnalyticsService {
     }));
   }
 
+  async getConsumerRecommendations(consumerId: string | null) {
+    let efficiencyScore: number | null = null;
+    let isSimulated = true;
+    let recommendations: Array<{
+      id: string;
+      type: string;
+      title: string;
+      content: string;
+      estimatedSavings?: number | null;
+      priority: number;
+      applied: boolean;
+    }> = [];
+
+    if (consumerId) {
+      const [dbRecs, recentReadings] = await Promise.all([
+        prisma.recommendation.findMany({
+          where: { consumerId, deletedAt: null },
+          orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
+          take: 10,
+        }),
+        prisma.meterReading.findMany({
+          where: { meter: { consumerId } },
+          orderBy: { timestamp: 'desc' },
+          take: 50,
+        }),
+      ]);
+
+      if (recentReadings.length > 0) {
+        isSimulated = false;
+        const avgPf = recentReadings.reduce((sum, r) => sum + (r.powerFactor ?? 0.92), 0) / recentReadings.length;
+        const anomalyRatio = recentReadings.filter((r) => r.isAnomaly).length / recentReadings.length;
+        efficiencyScore = Math.max(0, Math.min(100, Math.round(avgPf * 100 - anomalyRatio * 35)));
+      }
+
+      if (dbRecs.length > 0) {
+        recommendations = dbRecs.map((r) => ({
+          id: r.id,
+          type: r.type,
+          title: r.title,
+          content: r.content,
+          estimatedSavings: r.estimatedSavings,
+          priority: r.priority,
+          applied: r.applied,
+        }));
+      } else {
+        const aiRecs = await aiService.getRecommendations(consumerId, 12.5, 0.4, 0.2);
+        if (aiRecs?.recommendations && Array.isArray(aiRecs.recommendations)) {
+          recommendations = aiRecs.recommendations.map((rec: any, idx: number) => ({
+            id: `ai-rec-${idx + 1}`,
+            type: rec.category || 'AI_INSIGHT',
+            title: rec.title || String(rec),
+            content: rec.description || rec.impact || 'AI-generated energy optimization insight.',
+            estimatedSavings: typeof rec.estimated_savings === 'number' ? rec.estimated_savings : null,
+            priority: idx + 1,
+            applied: false,
+          }));
+        }
+      }
+    }
+
+    return {
+      efficiencyScore,
+      isSimulated,
+      recommendations,
+    };
+  }
+
   async getActiveTheftAlerts() {
     const alerts = await prisma.alert.findMany({
       where: { status: 'NEW' },

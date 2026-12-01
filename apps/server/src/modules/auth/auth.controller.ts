@@ -3,6 +3,11 @@ import { authService } from './auth.service';
 import { AuthRequest } from '../../middleware/authenticate';
 import { setAuthCookies, clearAuthCookies, REFRESH_TOKEN_COOKIE } from '../../middleware/cookieAuth';
 
+function isMobileClient(req: Request): boolean {
+  const platform = (req.get('x-client-platform') || '').toLowerCase();
+  return platform === 'android' || platform === 'mobile';
+}
+
 export class AuthController {
   async login(req: Request, res: Response, next: NextFunction) {
     try {
@@ -14,12 +19,14 @@ export class AuthController {
       // Set HttpOnly auth cookies
       setAuthCookies(res, result.accessToken, result.refreshToken);
 
-      // Return user data only — tokens are in HttpOnly cookies, not the response body
+      // Web receives user data only (tokens stay in HttpOnly cookies); native mobile receives Bearer tokens
+      const data = isMobileClient(req)
+        ? { user: result.user, accessToken: result.accessToken, refreshToken: result.refreshToken }
+        : { user: result.user };
+
       res.json({
         success: true,
-        data: {
-          user: result.user,
-        },
+        data,
       });
     } catch (error) {
       next(error);
@@ -36,12 +43,13 @@ export class AuthController {
       // Set HttpOnly auth cookies
       setAuthCookies(res, result.accessToken, result.refreshToken);
 
-      // Return user data only
+      const data = isMobileClient(req)
+        ? { user: result.user, accessToken: result.accessToken, refreshToken: result.refreshToken }
+        : { user: result.user };
+
       res.status(201).json({
         success: true,
-        data: {
-          user: result.user,
-        },
+        data,
       });
     } catch (error) {
       next(error);
@@ -50,12 +58,13 @@ export class AuthController {
 
   async refresh(req: Request, res: Response, next: NextFunction) {
     try {
-      // Read refresh token from HttpOnly cookie
-      const refreshTokenStr = req.cookies?.[REFRESH_TOKEN_COOKIE];
+      // Read refresh token from HttpOnly cookie, or request body for native mobile clients
+      const refreshTokenStr = req.cookies?.[REFRESH_TOKEN_COOKIE]
+        || (isMobileClient(req) ? req.body?.refreshToken : undefined);
 
       if (!refreshTokenStr) {
         clearAuthCookies(res);
-        res.status(401).json({ error: 'Refresh token required' });
+        res.status(401).json({ success: false, error: 'Refresh token required' });
         return;
       }
 
@@ -63,6 +72,18 @@ export class AuthController {
 
       // Set new rotated cookies
       setAuthCookies(res, result.accessToken, result.refreshToken);
+
+      if (isMobileClient(req)) {
+        res.json({
+          success: true,
+          message: 'Token refreshed',
+          data: {
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken,
+          },
+        });
+        return;
+      }
 
       res.json({ success: true, message: 'Token refreshed' });
     } catch (error) {
@@ -74,8 +95,9 @@ export class AuthController {
 
   async logout(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      // Read refresh token from cookie for targeted revocation
-      const refreshTokenStr = req.cookies?.[REFRESH_TOKEN_COOKIE];
+      // Read refresh token from cookie (or body for mobile) for targeted revocation
+      const refreshTokenStr = req.cookies?.[REFRESH_TOKEN_COOKIE]
+        || (isMobileClient(req) ? req.body?.refreshToken : undefined);
       await authService.logout(req.user!.id, refreshTokenStr);
 
       // Clear all auth cookies
@@ -134,9 +156,13 @@ export class AuthController {
 
       setAuthCookies(res, result.accessToken, result.refreshToken);
 
+      const data = isMobileClient(req)
+        ? { user: result.user, accessToken: result.accessToken, refreshToken: result.refreshToken }
+        : { user: result.user };
+
       res.json({
         success: true,
-        data: { user: result.user },
+        data,
       });
     } catch (error) {
       next(error);
@@ -161,9 +187,13 @@ export class AuthController {
 
       setAuthCookies(res, result.accessToken, result.refreshToken);
 
+      const data = isMobileClient(req)
+        ? { user: result.user, accessToken: result.accessToken, refreshToken: result.refreshToken }
+        : { user: result.user };
+
       res.json({
         success: true,
-        data: { user: result.user },
+        data,
       });
     } catch (error) {
       next(error);

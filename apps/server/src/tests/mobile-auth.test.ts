@@ -1,0 +1,87 @@
+import request from 'supertest';
+import app from '../app';
+import { authService } from '../modules/auth/auth.service';
+import prisma from '../config/database';
+import jwt from 'jsonwebtoken';
+import config from '../config';
+
+describe('Mobile Bearer Auth Controller & CSRF Exemption', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('returns accessToken and refreshToken in body only when X-Client-Platform: android is set', async () => {
+    jest.spyOn(authService, 'login').mockResolvedValue({
+      accessToken: 'mob-access-123',
+      refreshToken: 'mob-refresh-456',
+      user: {
+        id: 'u1',
+        email: 'consumer@powerguard.io',
+        firstName: 'Alice',
+        lastName: 'Anderson',
+        role: 'CONSUMER',
+        avatar: null,
+        consumerProfile: null,
+        utilityOfficer: null,
+      } as any,
+    });
+
+    const webRes = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'consumer@powerguard.io', password: 'password123' });
+    expect(webRes.status).toBe(200);
+    expect(webRes.body.data.accessToken).toBeUndefined();
+    expect(webRes.body.data.refreshToken).toBeUndefined();
+
+    const androidRes = await request(app)
+      .post('/api/auth/login')
+      .set('X-Client-Platform', 'android')
+      .send({ email: 'consumer@powerguard.io', password: 'password123' });
+    expect(androidRes.status).toBe(200);
+    expect(androidRes.body.data.accessToken).toBe('mob-access-123');
+    expect(androidRes.body.data.refreshToken).toBe('mob-refresh-456');
+  });
+
+  it('accepts refreshToken in JSON body for android clients', async () => {
+    jest.spyOn(authService, 'refreshAccessToken').mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+    });
+
+    const res = await request(app)
+      .post('/api/auth/refresh')
+      .set('X-Client-Platform', 'android')
+      .send({ refreshToken: 'old-refresh' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.accessToken).toBe('new-access');
+    expect(res.body.data.refreshToken).toBe('new-refresh');
+  });
+
+  it('allows Bearer logout from android without cookie CSRF while still enforcing CSRF for browser cookies', async () => {
+    const token = jwt.sign({ id: 'u1', email: 'c@pg.io', role: 'CONSUMER' }, config.jwt.secret);
+    jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({
+      id: 'u1',
+      email: 'c@pg.io',
+      roles: [{ name: 'CONSUMER' }],
+      firstName: 'Alice',
+      lastName: 'Anderson',
+      status: 'ACTIVE',
+      organizationId: null,
+    } as any);
+    jest.spyOn(authService, 'logout').mockResolvedValue(undefined);
+
+    const browserCookieLogout = await request(app)
+      .post('/api/auth/logout')
+      .set('Cookie', [`access_token=${token}`]);
+    expect(browserCookieLogout.status).toBe(403);
+
+    const androidLogout = await request(app)
+      .post('/api/auth/logout')
+      .set('X-Client-Platform', 'android')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ refreshToken: 'mob-refresh-456' });
+    expect(androidLogout.status).toBe(200);
+    expect(androidLogout.body.success).toBe(true);
+  });
+});

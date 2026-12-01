@@ -1,7 +1,8 @@
 import { notificationsRepository } from './notifications.repository';
 import { CreateNotificationDTO, GetNotificationsQuery } from './notifications.types';
 import { socketService } from '../../services/socket.service';
-import { emailService } from '../../services/email.service';
+import { pushService } from '../../services/push.service';
+import prisma from '../../config/database';
 
 export class NotificationsService {
   async sendNotification(data: CreateNotificationDTO) {
@@ -20,12 +21,35 @@ export class NotificationsService {
       // emailService.sendMail({ to: '...', subject: data.title, text: data.body });
     }
 
-    // 3. Web Push (Placeholder)
+    // 3. Mobile Push (FCM HTTP v1 when configured)
     if (prefs.pushEnabled && (data.channels || '').includes('PUSH')) {
-      // pushService.send(...)
+      await pushService.sendToUser(data.userId, data.title, data.body, {
+        type: data.type || 'alert',
+        actionUrl: data.actionUrl || '',
+      });
     }
 
     return notification;
+  }
+
+  async registerFcmToken(userId: string, fcmToken: string) {
+    return prisma.setting.upsert({
+      where: {
+        key_scope_userId: {
+          key: 'fcm_token',
+          scope: 'user',
+          userId,
+        },
+      },
+      update: { value: fcmToken, updatedBy: userId },
+      create: {
+        key: 'fcm_token',
+        scope: 'user',
+        userId,
+        value: fcmToken,
+        updatedBy: userId,
+      },
+    });
   }
 
   async getNotifications(userId: string, query: GetNotificationsQuery) {

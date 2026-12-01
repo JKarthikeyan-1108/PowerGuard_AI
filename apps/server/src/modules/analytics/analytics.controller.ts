@@ -55,6 +55,14 @@ export class AnalyticsController {
     } catch (error) { next(error); }
   }
 
+  async getConsumerRecommendations(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const consumer = await prisma.consumerProfile.findUnique({ where: { userId: req.user!.id } });
+      const data = await analyticsService.getConsumerRecommendations(consumer?.id || null);
+      res.json({ success: true, data });
+    } catch (error) { next(error); }
+  }
+
   async getActiveTheftAlerts(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const data = await analyticsService.getActiveTheftAlerts();
