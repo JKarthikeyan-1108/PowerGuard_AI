@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/swipeRefreshBilling"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:padding="@dimen/pg_space_md"
+        android:paddingBottom="96dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.PowerGuard.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/pg_space_md">
+
+                    <TextView
+                        style="@style/TextAppearance.PowerGuard.KpiLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/consumer_billing_title"
+                        android:textColor="@color/pg_text_secondary" />
+
+                    <TextView
+                        android:id="@+id/tvLatestBillAmount"
+                        style="@style/TextAppearance.PowerGuard.Display"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_xs"
+                        android:textColor="@color/pg_energy_primary"
+                        tools:text="$61.59" />
+
+                    <TextView
+                        android:id="@+id/tvBillBreakdown"
+                        style="@style/TextAppearance.PowerGuard.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_xs"
+                        android:textColor="@color/pg_text_secondary"
+                        tools:text="Usage: 450.5 kWh · Peak: $37.55 · Off-Peak: $24.04" />
+
+                    <TextView
+                        android:id="@+id/tvBillStatus"
+                        style="@style/TextAppearance.PowerGuard.Caption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_xs"
+                        android:textColor="@color/pg_status_warning"
+                        tools:text="Status: PENDING · Due Aug 15" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.powerguard.app.ui.components.StateView
+                android:id="@+id/billingStateView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_sm" />
+
+            <TextView
+                style="@style/TextAppearance.PowerGuard.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_lg"
+                android:text="@string/consumer_billing_chart_title"
+                android:textColor="@color/pg_text_primary" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.PowerGuard.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs">
+
+                <com.github.mikephil.charting.charts.BarChart
+                    android:id="@+id/chartBillHistory"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/pg_chart_height"
+                    android:padding="@dimen/pg_space_sm" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.PowerGuard.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_md">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/pg_space_md">
+
+                    <TextView
+                        style="@style/TextAppearance.PowerGuard.KpiLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/consumer_tariff_title"
+                        android:textColor="@color/pg_analytics_blue" />
+
+                    <TextView
+                        android:id="@+id/tvTariffName"
+                        style="@style/TextAppearance.PowerGuard.Title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_xs"
+                        android:textColor="@color/pg_text_primary"
+                        tools:text="Standard Residential Time-of-Use" />
+
+                    <TextView
+                        android:id="@+id/tvTariffRates"
+                        style="@style/TextAppearance.PowerGuard.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_xxs"
+                        android:textColor="@color/pg_text_secondary"
+                        tools:text="Base: $0.12/kWh · Peak: $0.25/kWh · Off-Peak: $0.08/kWh" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

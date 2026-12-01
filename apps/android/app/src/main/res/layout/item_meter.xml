@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.PowerGuard.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/pg_space_xs">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/pg_space_md">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvMeterSerial"
+                style="@style/TextAppearance.PowerGuard.Title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/pg_text_primary"
+                tools:text="PG-ESP32-001" />
+
+            <TextView
+                android:id="@+id/tvMeterMeta"
+                style="@style/TextAppearance.PowerGuard.Caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/pg_text_secondary"
+                tools:text="RESIDENTIAL · Tap for live readings" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvMeterStatus"
+            style="@style/TextAppearance.PowerGuard.KpiLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            tools:text="ACTIVE" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

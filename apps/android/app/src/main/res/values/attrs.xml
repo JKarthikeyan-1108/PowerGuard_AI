@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="KpiCardView">
+        <attr name="kpiLabel" format="string" />
+        <attr name="kpiValue" format="string" />
+        <attr name="kpiUnit" format="string" />
+        <attr name="kpiDelta" format="string" />
+        <attr name="kpiIcon" format="reference" />
+        <attr name="kpiAccentColor" format="color" />
+    </declare-styleable>
+
+    <declare-styleable name="DataSourceBadgeView">
+        <attr name="sourceMode" format="enum">
+            <enum name="liveHardware" value="0" />
+            <enum name="simulated" value="1" />
+            <enum name="cached" value="2" />
+        </attr>
+    </declare-styleable>
+
+    <declare-styleable name="StateView">
+        <attr name="emptyTitle" format="string" />
+        <attr name="emptySubtitle" format="string" />
+        <attr name="retryText" format="string" />
+    </declare-styleable>
+</resources>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_main"
+    app:startDestination="@id/nav_overview">
+
+    <fragment
+        android:id="@+id/nav_overview"
+        android:name="com.powerguard.app.ui.consumer.ConsumerOverviewFragment"
+        android:label="@string/nav_overview" />
+
+    <fragment
+        android:id="@+id/nav_live"
+        android:name="com.powerguard.app.ui.consumer.ConsumerLiveFragment"
+        android:label="@string/nav_live" />
+
+    <fragment
+        android:id="@+id/nav_analytics"
+        android:name="com.powerguard.app.ui.consumer.ConsumerAnalyticsFragment"
+        android:label="@string/nav_analytics" />
+
+    <fragment
+        android:id="@+id/nav_billing"
+        android:name="com.powerguard.app.ui.consumer.ConsumerBillingFragment"
+        android:label="@string/nav_billing" />
+
+    <fragment
+        android:id="@+id/nav_profile"
+        android:name="com.powerguard.app.ui.profile.ProfileFragment"
+        android:label="@string/nav_profile" />
+
+    <!-- Utility & Admin destinations (implemented in Phases 5 and 6) -->
+    <fragment
+        android:id="@+id/nav_alerts"
+        android:name="com.powerguard.app.ui.consumer.FoundationHomeFragment"
+        android:label="@string/nav_alerts" />
+
+    <fragment
+        android:id="@+id/nav_map"
+        android:name="com.powerguard.app.ui.consumer.FoundationHomeFragment"
+        android:label="@string/nav_map" />
+
+    <fragment
+        android:id="@+id/nav_incidents"
+        android:name="com.powerguard.app.ui.consumer.FoundationHomeFragment"
+        android:label="@string/nav_incidents" />
+
+    <fragment
+        android:id="@+id/nav_users"
+        android:name="com.powerguard.app.ui.consumer.FoundationHomeFragment"
+        android:label="@string/nav_users" />
+
+    <fragment
+        android:id="@+id/nav_devices"
+        android:name="com.powerguard.app.ui.consumer.FoundationHomeFragment"
+        android:label="@string/nav_devices" />
+
+    <fragment
+        android:id="@+id/nav_health"
+        android:name="com.powerguard.app.ui.consumer.FoundationHomeFragment"
+        android:label="@string/nav_health" />
+
+</navigation>

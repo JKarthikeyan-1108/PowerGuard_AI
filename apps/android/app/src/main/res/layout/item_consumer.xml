@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.PowerGuard.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/pg_space_xs">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/pg_space_md">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvConsumerName"
+                style="@style/TextAppearance.PowerGuard.Title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/pg_text_primary"
+                tools:text="Alice Anderson" />
+
+            <TextView
+                android:id="@+id/tvConsumerAccount"
+                style="@style/TextAppearance.PowerGuard.MetricInline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/pg_analytics_cyan"
+                tools:text="ACC-883921" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvConsumerAddress"
+            style="@style/TextAppearance.PowerGuard.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/pg_text_secondary"
+            tools:text="Anna Nagar, Chennai · RESIDENTIAL · 1 meter(s)" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

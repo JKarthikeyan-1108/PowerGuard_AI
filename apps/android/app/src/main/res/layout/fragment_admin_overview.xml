@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/swipeRefreshAdmin"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:padding="@dimen/pg_space_md"
+        android:paddingBottom="96dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TextAppearance.PowerGuard.Headline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/admin_overview_title"
+                android:textColor="@color/pg_text_primary" />
+
+            <com.powerguard.app.ui.components.StateView
+                android:id="@+id/adminOverviewStateView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs" />
+
+            <!-- Overall System Analytics KPIs -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_sm"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.powerguard.app.ui.components.KpiCardView
+                    android:id="@+id/kpiAdminMeters"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/pg_space_xs"
+                    android:layout_weight="1"
+                    app:kpiAccentColor="@color/pg_energy_primary"
+                    app:kpiIcon="@drawable/ic_devices"
+                    app:kpiLabel="Total Meters"
+                    app:kpiValue="—" />
+
+                <com.powerguard.app.ui.components.KpiCardView
+                    android:id="@+id/kpiAdminConsumers"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/pg_space_xs"
+                    android:layout_weight="1"
+                    app:kpiAccentColor="@color/pg_analytics_blue"
+                    app:kpiIcon="@drawable/ic_profile"
+                    app:kpiLabel="Consumers"
+                    app:kpiValue="—" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.powerguard.app.ui.components.KpiCardView
+                    android:id="@+id/kpiAdminAlerts"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/pg_space_xs"
+                    android:layout_weight="1"
+                    app:kpiAccentColor="@color/pg_status_warning"
+                    app:kpiIcon="@drawable/ic_alert"
+                    app:kpiLabel="Active Alerts"
+                    app:kpiValue="—" />
+
+                <com.powerguard.app.ui.components.KpiCardView
+                    android:id="@+id/kpiAdminHealthScore"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/pg_space_xs"
+                    android:layout_weight="1"
+                    app:kpiAccentColor="@color/pg_analytics_cyan"
+                    app:kpiIcon="@drawable/ic_shield"
+                    app:kpiLabel="Health Score"
+                    app:kpiUnit="/100"
+                    app:kpiValue="—" />
+            </LinearLayout>
+
+            <!-- Theft Detection Statistics -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_lg"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/TextAppearance.PowerGuard.Title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/admin_theft_stats_title"
+                    android:textColor="@color/pg_text_primary" />
+
+                <com.powerguard.app.ui.components.DataSourceBadgeView
+                    android:id="@+id/adminChartSourceBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:sourceMode="simulated" />
+            </LinearLayout>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.PowerGuard.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs">
+
+                <com.github.mikephil.charting.charts.BarChart
+                    android:id="@+id/chartAdminTheftStats"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/pg_chart_height"
+                    android:padding="@dimen/pg_space_sm" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                style="@style/TextAppearance.PowerGuard.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_lg"
+                android:text="@string/admin_risk_dist_title"
+                android:textColor="@color/pg_text_primary" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.PowerGuard.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs">
+
+                <com.github.mikephil.charting.charts.PieChart
+                    android:id="@+id/chartAdminRiskPie"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/pg_chart_height"
+                    android:padding="@dimen/pg_space_sm" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Live AI & Platform Snapshot -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.PowerGuard.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_md">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/pg_space_md">
+
+                    <TextView
+                        style="@style/TextAppearance.PowerGuard.KpiLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/admin_ai_models_title"
+                        android:textColor="@color/pg_brand_indigo" />
+
+                    <TextView
+                        android:id="@+id/tvAdminAiSummary"
+                        style="@style/TextAppearance.PowerGuard.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_xs"
+                        android:textColor="@color/pg_text_secondary"
+                        tools:text="AI Engine: HEALTHY · Models: 4 · Avg Inference: 14ms" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

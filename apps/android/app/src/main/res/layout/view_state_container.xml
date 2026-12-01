@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Loading State -->
+    <LinearLayout
+        android:id="@+id/stateLoading"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/pg_space_xl"
+        android:visibility="gone">
+
+        <com.airbnb.lottie.LottieAnimationView
+            android:id="@+id/stateLoadingLottie"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
+            app:lottie_autoPlay="true"
+            app:lottie_loop="true"
+            app:lottie_rawRes="@raw/lottie_energy_pulse" />
+
+        <TextView
+            android:id="@+id/stateLoadingText"
+            style="@style/TextAppearance.PowerGuard.Body"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_sm"
+            android:text="@string/state_loading"
+            android:textColor="@color/pg_text_secondary" />
+    </LinearLayout>
+
+    <!-- Empty State -->
+    <LinearLayout
+        android:id="@+id/stateEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/pg_space_xl"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_analytics"
+            app:tint="@color/pg_text_muted" />
+
+        <TextView
+            android:id="@+id/stateEmptyTitle"
+            style="@style/TextAppearance.PowerGuard.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_sm"
+            android:gravity="center"
+            android:text="@string/state_empty_title"
+            android:textColor="@color/pg_text_primary" />
+
+        <TextView
+            android:id="@+id/stateEmptySubtitle"
+            style="@style/TextAppearance.PowerGuard.Body"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_xxs"
+            android:gravity="center"
+            android:text="@string/state_empty_subtitle"
+            android:textColor="@color/pg_text_secondary" />
+    </LinearLayout>
+
+    <!-- Error State -->
+    <LinearLayout
+        android:id="@+id/stateError"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/pg_space_xl"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_alert"
+            app:tint="@color/pg_status_critical" />
+
+        <TextView
+            android:id="@+id/stateErrorTitle"
+            style="@style/TextAppearance.PowerGuard.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_sm"
+            android:gravity="center"
+            android:text="@string/state_error_title"
+            android:textColor="@color/pg_text_primary" />
+
+        <TextView
+            android:id="@+id/stateErrorMessage"
+            style="@style/TextAppearance.PowerGuard.Body"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_xxs"
+            android:gravity="center"
+            android:textColor="@color/pg_text_secondary"
+            tools:text="Connection timed out" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/stateRetryButton"
+            style="@style/Widget.PowerGuard.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_md"
+            android:text="@string/state_retry" />
+    </LinearLayout>
+
+    <!-- Stale Data Banner (Rendered above content when offline/cached) -->
+    <TextView
+        android:id="@+id/stateStaleBanner"
+        style="@style/TextAppearance.PowerGuard.Caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="@color/pg_status_warning_bg"
+        android:gravity="center"
+        android:paddingHorizontal="@dimen/pg_space_md"
+        android:paddingVertical="@dimen/pg_space_xs"
+        android:textColor="@color/pg_status_warning"
+        android:visibility="gone"
+        tools:text="Offline — Showing cached data (2m ago)" />
+
+</FrameLayout>

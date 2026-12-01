@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:padding="@dimen/pg_space_md"
+    android:paddingBottom="96dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PowerGuard.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_hero_gradient"
+                android:orientation="vertical"
+                android:padding="@dimen/pg_space_lg">
+
+                <com.powerguard.app.ui.components.DataSourceBadgeView
+                    android:id="@+id/foundationSourceBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:sourceMode="liveHardware" />
+
+                <TextView
+                    style="@style/TextAppearance.PowerGuard.Headline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pg_space_sm"
+                    android:text="@string/foundation_ready_title"
+                    android:textColor="@android:color/white" />
+
+                <TextView
+                    style="@style/TextAppearance.PowerGuard.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pg_space_xs"
+                    android:text="@string/foundation_ready_subtitle"
+                    android:textColor="#CBD5E1" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_md"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <com.powerguard.app.ui.components.KpiCardView
+                android:id="@+id/kpiVoltage"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/pg_space_xs"
+                android:layout_weight="1"
+                app:kpiAccentColor="@color/pg_energy_primary"
+                app:kpiIcon="@drawable/ic_bolt"
+                app:kpiLabel="Voltage"
+                app:kpiUnit="V"
+                app:kpiValue="—" />
+
+            <com.powerguard.app.ui.components.KpiCardView
+                android:id="@+id/kpiFrequency"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/pg_space_xs"
+                android:layout_weight="1"
+                app:kpiAccentColor="@color/pg_analytics_cyan"
+                app:kpiIcon="@drawable/ic_analytics"
+                app:kpiLabel="Grid Status"
+                app:kpiUnit="API"
+                app:kpiValue="—" />
+        </LinearLayout>
+
+        <com.powerguard.app.ui.components.StateView
+            android:id="@+id/foundationStateView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_md" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLogout"
+            style="@style/Widget.PowerGuard.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_lg"
+            android:text="@string/logout" />
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

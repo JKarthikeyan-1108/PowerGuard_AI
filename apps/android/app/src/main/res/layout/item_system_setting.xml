@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.PowerGuard.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/pg_space_xs">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/pg_space_sm">
+
+        <TextView
+            android:id="@+id/tvSettingKey"
+            style="@style/TextAppearance.PowerGuard.KpiLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/pg_analytics_blue"
+            tools:text="THEFT_THRESHOLD" />
+
+        <TextView
+            android:id="@+id/tvSettingValue"
+            style="@style/TextAppearance.PowerGuard.MetricInline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/pg_text_primary"
+            tools:text="-0.015 (scope: global)" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

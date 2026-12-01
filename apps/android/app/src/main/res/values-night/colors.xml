@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand & Energy Accents (Dark Mode) -->
+    <color name="pg_energy_primary">#22C55E</color>
+    <color name="pg_energy_primary_dark">#4ADE80</color>
+    <color name="pg_energy_emerald">#10B981</color>
+    <color name="pg_energy_tint">#2422C55E</color>
+
+    <color name="pg_analytics_blue">#60A5FA</color>
+    <color name="pg_analytics_cyan">#22D3EE</color>
+    <color name="pg_brand_indigo">#818CF8</color>
+
+    <!-- Status Semantics (Dark Mode) -->
+    <color name="pg_status_success">#34D399</color>
+    <color name="pg_status_success_bg">#2410B981</color>
+    <color name="pg_status_warning">#FBBF24</color>
+    <color name="pg_status_warning_bg">#24F59E0B</color>
+    <color name="pg_status_critical">#F87171</color>
+    <color name="pg_status_critical_bg">#24EF4444</color>
+    <color name="pg_status_simulated">#C084FC</color>
+    <color name="pg_status_simulated_bg">#24A855F7</color>
+
+    <!-- Deep Navy & Charcoal Surface Hierarchy -->
+    <color name="pg_bg_canvas">#0B1120</color>
+    <color name="pg_surface_card">#151E32</color>
+    <color name="pg_surface_elevated">#1E293B</color>
+    <color name="pg_surface_muted">#273248</color>
+    <color name="pg_border_subtle">#26334D</color>
+    <color name="pg_border_strong">#3B4C6E</color>
+
+    <!-- Dark Typography -->
+    <color name="pg_text_primary">#F8FAFC</color>
+    <color name="pg_text_secondary">#94A3B8</color>
+    <color name="pg_text_muted">#64748B</color>
+    <color name="pg_on_energy">#052E16</color>
+    <color name="pg_on_accent">#FFFFFF</color>
+
+    <!-- Navigation & Ripple -->
+    <color name="pg_nav_surface">#0F172A</color>
+    <color name="pg_nav_indicator">#2622C55E</color>
+    <color name="pg_scrim">#99020617</color>
+</resources>

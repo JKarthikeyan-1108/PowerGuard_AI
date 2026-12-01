@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_admin"
+    app:startDestination="@id/nav_overview">
+
+    <fragment
+        android:id="@+id/nav_overview"
+        android:name="com.powerguard.app.ui.admin.AdminOverviewFragment"
+        android:label="@string/nav_overview" />
+
+    <fragment
+        android:id="@+id/nav_users"
+        android:name="com.powerguard.app.ui.admin.AdminUsersFragment"
+        android:label="@string/nav_users" />
+
+    <fragment
+        android:id="@+id/nav_devices"
+        android:name="com.powerguard.app.ui.admin.AdminDevicesFragment"
+        android:label="@string/nav_devices" />
+
+    <fragment
+        android:id="@+id/nav_health"
+        android:name="com.powerguard.app.ui.admin.AdminHealthFragment"
+        android:label="@string/nav_health" />
+
+    <fragment
+        android:id="@+id/nav_profile"
+        android:name="com.powerguard.app.ui.profile.ProfileFragment"
+        android:label="@string/nav_profile" />
+
+</navigation>

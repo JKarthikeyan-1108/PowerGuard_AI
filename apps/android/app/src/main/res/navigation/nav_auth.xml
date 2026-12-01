@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_auth"
+    app:startDestination="@id/loginFragment">
+
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.powerguard.app.ui.auth.LoginFragment"
+        android:label="@string/auth_sign_in">
+        <action
+            android:id="@+id/action_login_to_register"
+            app:destination="@id/registerFragment"
+            app:enterAnim="@anim/pg_slide_in_right"
+            app:exitAnim="@anim/pg_slide_out_left"
+            app:popEnterAnim="@anim/pg_fade_in"
+            app:popExitAnim="@anim/pg_fade_out" />
+        <action
+            android:id="@+id/action_login_to_phoneOtp"
+            app:destination="@id/phoneOtpFragment"
+            app:enterAnim="@anim/pg_slide_in_right"
+            app:exitAnim="@anim/pg_slide_out_left"
+            app:popEnterAnim="@anim/pg_fade_in"
+            app:popExitAnim="@anim/pg_fade_out" />
+        <action
+            android:id="@+id/action_login_to_forgotPassword"
+            app:destination="@id/forgotPasswordFragment"
+            app:enterAnim="@anim/pg_slide_in_right"
+            app:exitAnim="@anim/pg_slide_out_left"
+            app:popEnterAnim="@anim/pg_fade_in"
+            app:popExitAnim="@anim/pg_fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registerFragment"
+        android:name="com.powerguard.app.ui.auth.RegisterFragment"
+        android:label="@string/auth_create_account" />
+
+    <fragment
+        android:id="@+id/phoneOtpFragment"
+        android:name="com.powerguard.app.ui.auth.PhoneOtpFragment"
+        android:label="@string/auth_phone_title" />
+
+    <fragment
+        android:id="@+id/forgotPasswordFragment"
+        android:name="com.powerguard.app.ui.auth.ForgotPasswordFragment"
+        android:label="@string/auth_forgot_title">
+        <action
+            android:id="@+id/action_forgot_to_reset"
+            app:destination="@id/resetPasswordFragment"
+            app:enterAnim="@anim/pg_slide_in_right"
+            app:exitAnim="@anim/pg_slide_out_left"
+            app:popEnterAnim="@anim/pg_fade_in"
+            app:popExitAnim="@anim/pg_fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/resetPasswordFragment"
+        android:name="com.powerguard.app.ui.auth.ResetPasswordFragment"
+        android:label="@string/auth_reset_title" />
+
+</navigation>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.PowerGuard" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Brand & Accents -->
+        <item name="colorPrimary">@color/pg_energy_primary</item>
+        <item name="colorOnPrimary">@color/pg_on_energy</item>
+        <item name="colorPrimaryContainer">@color/pg_energy_tint</item>
+        <item name="colorOnPrimaryContainer">@color/pg_energy_primary_dark</item>
+
+        <item name="colorSecondary">@color/pg_analytics_blue</item>
+        <item name="colorOnSecondary">@color/pg_on_accent</item>
+        <item name="colorTertiary">@color/pg_analytics_cyan</item>
+
+        <item name="colorError">@color/pg_status_critical</item>
+        <item name="colorOnError">@color/pg_on_accent</item>
+
+        <!-- Surfaces -->
+        <item name="android:colorBackground">@color/pg_bg_canvas</item>
+        <item name="colorSurface">@color/pg_surface_card</item>
+        <item name="colorOnSurface">@color/pg_text_primary</item>
+        <item name="colorSurfaceVariant">@color/pg_surface_elevated</item>
+        <item name="colorOnSurfaceVariant">@color/pg_text_secondary</item>
+        <item name="colorOutline">@color/pg_border_subtle</item>
+        <item name="colorOutlineVariant">@color/pg_border_strong</item>
+
+        <!-- System Bars -->
+        <item name="android:statusBarColor">@color/pg_bg_canvas</item>
+        <item name="android:navigationBarColor">@color/pg_nav_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+
+        <!-- Shapes & Default Component Styles -->
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.PowerGuard.SmallComponent</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.PowerGuard.MediumComponent</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.PowerGuard.LargeComponent</item>
+        <item name="materialCardViewStyle">@style/Widget.PowerGuard.Card</item>
+        <item name="textInputStyle">@style/Widget.PowerGuard.TextInputLayout</item>
+        <item name="materialButtonStyle">@style/Widget.PowerGuard.Button.Primary</item>
+    </style>
+
+    <style name="Theme.PowerGuard.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/pg_bg_canvas</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_powerguard_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.PowerGuard</item>
+    </style>
+</resources>

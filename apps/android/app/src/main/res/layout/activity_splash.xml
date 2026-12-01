@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="@dimen/pg_space_xl">
+
+    <com.airbnb.lottie.LottieAnimationView
+        android:id="@+id/splashLottie"
+        android:layout_width="136dp"
+        android:layout_height="136dp"
+        app:layout_constraintBottom_toTopOf="@id/splashTitle"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_chainStyle="packed"
+        app:lottie_autoPlay="true"
+        app:lottie_loop="true"
+        app:lottie_rawRes="@raw/lottie_energy_pulse" />
+
+    <ImageView
+        android:id="@+id/splashBoltIcon"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:contentDescription="@null"
+        android:src="@drawable/avd_bolt_pulse"
+        app:layout_constraintBottom_toBottomOf="@id/splashLottie"
+        app:layout_constraintEnd_toEndOf="@id/splashLottie"
+        app:layout_constraintStart_toStartOf="@id/splashLottie"
+        app:layout_constraintTop_toTopOf="@id/splashLottie" />
+
+    <TextView
+        android:id="@+id/splashTitle"
+        style="@style/TextAppearance.PowerGuard.Display"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pg_space_md"
+        android:text="@string/app_name"
+        android:textColor="@color/pg_text_primary"
+        app:layout_constraintBottom_toTopOf="@id/splashTagline"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/splashLottie" />
+
+    <TextView
+        android:id="@+id/splashTagline"
+        style="@style/TextAppearance.PowerGuard.Body"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pg_space_xs"
+        android:gravity="center"
+        android:text="@string/app_tagline"
+        android:textColor="@color/pg_text_secondary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/splashTitle" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

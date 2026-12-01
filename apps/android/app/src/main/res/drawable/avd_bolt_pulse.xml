@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="48dp"
+            android:height="48dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24">
+            <group
+                android:name="boltGroup"
+                android:pivotX="12"
+                android:pivotY="12">
+                <path
+                    android:fillColor="@color/pg_energy_primary"
+                    android:pathData="M13,2L4,14h7l-1,8l9,-12h-7l1,-8z" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target
+        android:name="boltGroup"
+        android:animation="@animator/bolt_scale" />
+</animated-vector>

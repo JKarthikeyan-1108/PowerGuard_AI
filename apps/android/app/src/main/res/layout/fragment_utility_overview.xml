@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/swipeRefreshUtility"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:padding="@dimen/pg_space_md"
+        android:paddingBottom="96dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/TextAppearance.PowerGuard.Headline"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/utility_overview_title"
+                    android:textColor="@color/pg_text_primary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExportAlertsCsv"
+                    style="@style/Widget.PowerGuard.Button.Secondary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/utility_export_csv" />
+            </LinearLayout>
+
+            <com.powerguard.app.ui.components.StateView
+                android:id="@+id/utilityStateView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs" />
+
+            <!-- 4 Utility KPI Cards -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_sm"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.powerguard.app.ui.components.KpiCardView
+                    android:id="@+id/kpiTotalMeters"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/pg_space_xs"
+                    android:layout_weight="1"
+                    app:kpiAccentColor="@color/pg_energy_primary"
+                    app:kpiIcon="@drawable/ic_devices"
+                    app:kpiLabel="Meters"
+                    app:kpiValue="—" />
+
+                <com.powerguard.app.ui.components.KpiCardView
+                    android:id="@+id/kpiTotalConsumers"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/pg_space_xs"
+                    android:layout_weight="1"
+                    app:kpiAccentColor="@color/pg_analytics_blue"
+                    app:kpiIcon="@drawable/ic_profile"
+                    app:kpiLabel="Consumers"
+                    app:kpiValue="—" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.powerguard.app.ui.components.KpiCardView
+                    android:id="@+id/kpiUtilityAlerts"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/pg_space_xs"
+                    android:layout_weight="1"
+                    app:kpiAccentColor="@color/pg_status_warning"
+                    app:kpiIcon="@drawable/ic_alert"
+                    app:kpiLabel="Active Alerts"
+                    app:kpiValue="—" />
+
+                <com.powerguard.app.ui.components.KpiCardView
+                    android:id="@+id/kpiTheftEvents"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/pg_space_xs"
+                    android:layout_weight="1"
+                    app:kpiAccentColor="@color/pg_status_critical"
+                    app:kpiIcon="@drawable/ic_shield"
+                    app:kpiLabel="High-Risk 30D"
+                    app:kpiValue="—" />
+            </LinearLayout>
+
+            <!-- Utility Theft & Load Analytics Chart -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_lg"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/TextAppearance.PowerGuard.Title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/utility_analytics_title"
+                    android:textColor="@color/pg_text_primary" />
+
+                <com.powerguard.app.ui.components.DataSourceBadgeView
+                    android:id="@+id/utilityChartSourceBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:sourceMode="simulated" />
+            </LinearLayout>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.PowerGuard.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs">
+
+                <com.github.mikephil.charting.charts.BarChart
+                    android:id="@+id/chartUtilityTheftTrend"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/pg_chart_height"
+                    android:padding="@dimen/pg_space_sm" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Smart Meters Live Stream Section -->
+            <TextView
+                style="@style/TextAppearance.PowerGuard.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_lg"
+                android:text="@string/utility_meters_title"
+                android:textColor="@color/pg_text_primary" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvUtilityMeters"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs"
+                android:nestedScrollingEnabled="false" />
+
+            <!-- Consumer Directory -->
+            <TextView
+                style="@style/TextAppearance.PowerGuard.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_lg"
+                android:text="@string/utility_consumers_title"
+                android:textColor="@color/pg_text_primary" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.PowerGuard.TextInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs"
+                android:hint="@string/utility_search_consumers">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etSearchConsumers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvUtilityConsumers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs"
+                android:nestedScrollingEnabled="false" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

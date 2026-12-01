@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/swipeRefreshLive"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:padding="@dimen/pg_space_md"
+        android:paddingBottom="96dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/TextAppearance.PowerGuard.Headline"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/consumer_live_chart_title"
+                    android:textColor="@color/pg_text_primary" />
+
+                <com.powerguard.app.ui.components.DataSourceBadgeView
+                    android:id="@+id/liveSourceBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:sourceMode="liveHardware" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvLiveTimestamp"
+                style="@style/TextAppearance.PowerGuard.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/pg_text_secondary"
+                tools:text="Updated: 14:35:00" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.PowerGuard.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_sm">
+
+                <com.github.mikephil.charting.charts.LineChart
+                    android:id="@+id/chartRealtimePower"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/pg_chart_height"
+                    android:padding="@dimen/pg_space_sm" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.powerguard.app.ui.components.StateView
+                android:id="@+id/liveStateView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_sm" />
+
+            <TextView
+                style="@style/TextAppearance.PowerGuard.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_lg"
+                android:text="@string/consumer_history_title"
+                android:textColor="@color/pg_text_primary" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvReadingHistory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs"
+                android:nestedScrollingEnabled="false" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

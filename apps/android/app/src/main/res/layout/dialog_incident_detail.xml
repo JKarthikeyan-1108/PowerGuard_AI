@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/pg_space_lg">
+
+    <TextView
+        android:id="@+id/tvDetailTitle"
+        style="@style/TextAppearance.PowerGuard.Headline"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/pg_text_primary" />
+
+    <TextView
+        android:id="@+id/tvDetailMeta"
+        style="@style/TextAppearance.PowerGuard.Caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="@color/pg_analytics_cyan" />
+
+    <TextView
+        android:id="@+id/tvDetailDesc"
+        style="@style/TextAppearance.PowerGuard.Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pg_space_sm"
+        android:textColor="@color/pg_text_secondary" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pg_space_sm"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMarkInProgress"
+            style="@style/Widget.PowerGuard.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/pg_space_xs"
+            android:layout_weight="1"
+            android:text="@string/action_in_progress" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMarkResolved"
+            style="@style/Widget.PowerGuard.Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/pg_space_xs"
+            android:layout_weight="1"
+            android:text="@string/action_resolve" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvCommentsLog"
+        style="@style/TextAppearance.PowerGuard.Caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pg_space_md"
+        android:textColor="@color/pg_text_secondary" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.PowerGuard.TextInputLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pg_space_sm"
+        android:hint="@string/utility_add_comment_hint">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etComment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnPostComment"
+        style="@style/Widget.PowerGuard.Button.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pg_space_xs"
+        android:text="@string/action_post_note" />
+
+</LinearLayout>

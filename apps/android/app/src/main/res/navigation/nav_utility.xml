@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_utility"
+    app:startDestination="@id/nav_overview">
+
+    <fragment
+        android:id="@+id/nav_overview"
+        android:name="com.powerguard.app.ui.utility.UtilityOverviewFragment"
+        android:label="@string/nav_overview" />
+
+    <fragment
+        android:id="@+id/nav_alerts"
+        android:name="com.powerguard.app.ui.utility.UtilityAlertsFragment"
+        android:label="@string/nav_alerts" />
+
+    <fragment
+        android:id="@+id/nav_map"
+        android:name="com.powerguard.app.ui.utility.UtilityMapFragment"
+        android:label="@string/nav_map" />
+
+    <fragment
+        android:id="@+id/nav_incidents"
+        android:name="com.powerguard.app.ui.utility.UtilityIncidentsFragment"
+        android:label="@string/nav_incidents" />
+
+    <fragment
+        android:id="@+id/nav_profile"
+        android:name="com.powerguard.app.ui.profile.ProfileFragment"
+        android:label="@string/nav_profile" />
+
+</navigation>

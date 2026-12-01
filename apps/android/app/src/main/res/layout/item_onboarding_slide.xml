@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/pg_space_lg">
+
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.PowerGuard.Card"
+        android:layout_width="112dp"
+        android:layout_height="112dp"
+        app:cardCornerRadius="@dimen/pg_radius_lg">
+
+        <ImageView
+            android:id="@+id/slideIcon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            app:tint="@color/pg_energy_primary"
+            tools:src="@drawable/ic_bolt" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <TextView
+        android:id="@+id/slideTitle"
+        style="@style/TextAppearance.PowerGuard.Display"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pg_space_xl"
+        android:gravity="center"
+        android:textColor="@color/pg_text_primary"
+        tools:text="Live Smart Meter Telemetry" />
+
+    <TextView
+        android:id="@+id/slideDescription"
+        style="@style/TextAppearance.PowerGuard.Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pg_space_sm"
+        android:gravity="center"
+        android:textColor="@color/pg_text_secondary"
+        tools:text="Monitor real-time voltage, current, active power, and power factor." />
+
+</LinearLayout>

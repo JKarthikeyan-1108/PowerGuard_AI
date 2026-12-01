@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/swipeRefreshAdminHealth"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:padding="@dimen/pg_space_md"
+        android:paddingBottom="96dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TextAppearance.PowerGuard.Headline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/admin_health_title"
+                android:textColor="@color/pg_text_primary" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupHealthTab"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTabHealthAi"
+                    style="@style/Widget.PowerGuard.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/admin_tab_health_ai" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTabAuditLogs"
+                    style="@style/Widget.PowerGuard.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/admin_tab_audit_logs" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTabSettings"
+                    style="@style/Widget.PowerGuard.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/admin_tab_settings" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <com.powerguard.app.ui.components.StateView
+                android:id="@+id/adminHealthStateView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_xs" />
+
+            <!-- Section 1: Application Health + AI Model Monitoring -->
+            <LinearLayout
+                android:id="@+id/layoutHealthAiSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_sm"
+                android:orientation="vertical">
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.PowerGuard.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/pg_space_md">
+
+                        <TextView
+                            style="@style/TextAppearance.PowerGuard.KpiLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/admin_platform_health_label"
+                            android:textColor="@color/pg_energy_primary" />
+
+                        <TextView
+                            android:id="@+id/tvHealthOverall"
+                            style="@style/TextAppearance.PowerGuard.Headline"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textColor="@color/pg_text_primary"
+                            tools:text="HEALTHY (98/100)" />
+
+                        <TextView
+                            android:id="@+id/tvHealthInfraDetails"
+                            style="@style/TextAppearance.PowerGuard.Body"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textColor="@color/pg_text_secondary"
+                            tools:text="CPU: 22% · RAM: 48% · API: 18ms · MQTT: Connected" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.PowerGuard.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pg_space_sm">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/pg_space_md">
+
+                        <TextView
+                            style="@style/TextAppearance.PowerGuard.KpiLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/admin_ai_models_title"
+                            android:textColor="@color/pg_brand_indigo" />
+
+                        <TextView
+                            android:id="@+id/tvAiModelsDetail"
+                            style="@style/TextAppearance.PowerGuard.Body"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textColor="@color/pg_text_secondary"
+                            tools:text="Status: HEALTHY\n• IsolationForest v1.0 (ACTIVE)\n• BillLR v1.0 (ACTIVE)" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- Section 2: Audit Logs -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvAuditLogs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_sm"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone" />
+
+            <!-- Section 3: System Settings -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvSystemSettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_sm"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PowerGuard AI</string>
+    <string name="app_tagline">Smart Grid Telemetry &amp; Theft Intelligence</string>
+
+    <!-- Common States -->
+    <string name="state_loading">Synchronizing grid telemetry…</string>
+    <string name="state_empty_title">No records available</string>
+    <string name="state_empty_subtitle">Data will appear here once smart meters report telemetry.</string>
+    <string name="state_error_title">Unable to reach PowerGuard server</string>
+    <string name="state_retry">Retry</string>
+    <string name="state_stale_banner">Offline — Showing cached data (%1$s)</string>
+
+    <!-- Data Source Badges -->
+    <string name="badge_live_hardware">LIVE · PZEM-004T</string>
+    <string name="badge_simulated">SIMULATED / DEMO</string>
+    <string name="badge_cached">CACHED</string>
+
+    <!-- Live Connection Status -->
+    <string name="socket_connected">Live Stream</string>
+    <string name="socket_reconnecting">Reconnecting…</string>
+    <string name="socket_disconnected">Offline</string>
+
+    <!-- Navigation Labels -->
+    <string name="nav_overview">Overview</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_billing">Billing</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_map">Risk Map</string>
+    <string name="nav_incidents">Incidents</string>
+    <string name="nav_users">Users</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_health">Health</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get Started</string>
+    <string name="onboarding_1_title">Live Smart Meter Telemetry</string>
+    <string name="onboarding_1_desc">Monitor real-time voltage, current, active power, frequency, and power factor directly from PZEM-004T grid nodes.</string>
+    <string name="onboarding_2_title">AI Theft &amp; Anomaly Alerts</string>
+    <string name="onboarding_2_desc">Isolation Forest inference flags meter bypass, tamper events, and abnormal load surges the moment they happen.</string>
+    <string name="onboarding_3_title">Unified Role Portals</string>
+    <string name="onboarding_3_desc">Dedicated operational workflows for Consumers, Utility Field Officers, and Grid Administrators.</string>
+
+    <!-- Authentication -->
+    <string name="auth_welcome_title">Sign in to PowerGuard</string>
+    <string name="auth_welcome_subtitle">Access real-time energy analytics and grid protection</string>
+    <string name="auth_email_hint">Email address</string>
+    <string name="auth_password_hint">Password</string>
+    <string name="auth_confirm_password_hint">Confirm password</string>
+    <string name="auth_first_name_hint">First name</string>
+    <string name="auth_last_name_hint">Last name</string>
+    <string name="auth_phone_hint">Phone (e.g. +919876543210)</string>
+    <string name="auth_address_hint">Street address</string>
+    <string name="auth_city_hint">City</string>
+    <string name="auth_state_hint">State</string>
+    <string name="auth_zip_hint">ZIP / Postal code</string>
+    <string name="auth_otp_hint">6-digit OTP code</string>
+    <string name="auth_reset_token_hint">Reset token from email</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_sign_in">Sign In</string>
+    <string name="auth_google_sign_in">Continue with Google</string>
+    <string name="auth_phone_otp">Sign in with Phone OTP</string>
+    <string name="auth_no_account">New consumer? Create account</string>
+    <string name="auth_have_account">Already have an account? Sign in</string>
+    <string name="auth_create_account">Create Consumer Account</string>
+    <string name="auth_register_subtitle">Register your smart meter service profile</string>
+    <string name="auth_send_otp">Send OTP Code</string>
+    <string name="auth_verify_otp">Verify &amp; Sign In</string>
+    <string name="auth_phone_title">Phone OTP Verification</string>
+    <string name="auth_phone_subtitle">Verify your mobile number to sign in securely</string>
+    <string name="auth_forgot_title">Reset Your Password</string>
+    <string name="auth_forgot_subtitle">Enter your registered email to receive a one-time reset token</string>
+    <string name="auth_send_reset_link">Request Reset Token</string>
+    <string name="auth_have_reset_token">Already have a reset token?</string>
+    <string name="auth_reset_title">Set New Password</string>
+    <string name="auth_reset_subtitle">Use at least 8 characters with 1 uppercase letter and 1 number</string>
+    <string name="auth_reset_submit">Update Password</string>
+    <string name="auth_google_not_configured">Google Web Client ID is not configured in local.properties (GOOGLE_WEB_CLIENT_ID).</string>
+    <string name="auth_google_no_credential">No saved Google account found on this device. Add one in Android Settings first.</string>
+    <string name="auth_google_cancelled">Google Sign-In cancelled.</string>
+
+    <!-- Validation -->
+    <string name="err_invalid_email">Enter a valid email address</string>
+    <string name="err_login_password">Password must be at least 6 characters</string>
+    <string name="err_strong_password">Min 8 chars, 1 uppercase letter, and 1 number</string>
+    <string name="err_password_mismatch">Passwords do not match</string>
+    <string name="err_required">This field is required</string>
+    <string name="err_invalid_phone">Enter phone in international format (e.g. +919876543210)</string>
+    <string name="err_invalid_otp">Enter the verification code (min 4 digits)</string>
+
+    <!-- Foundation & Session -->
+    <string name="foundation_ready_title">PowerGuard Session Active</string>
+    <string name="foundation_ready_subtitle">Authenticated via Android Keystore Bearer session. Role modules expand in Phases 4–6.</string>
+    <string name="logout">Sign Out</string>
+
+    <!-- Consumer Module -->
+    <string name="consumer_greeting">Hello, %1$s</string>
+    <string name="consumer_meter_label">Meter: %1$s</string>
+    <string name="consumer_efficiency_title">Energy Efficiency Score</string>
+    <string name="consumer_efficiency_score_fmt">%1$d / 100</string>
+    <string name="consumer_efficiency_hint_active">Derived from real meter power factor and anomaly history.</string>
+    <string name="consumer_efficiency_hint_awaiting">Awaiting meter telemetry to score power efficiency.</string>
+    <string name="consumer_bill_prediction_title">Estimated Next Bill</string>
+    <string name="consumer_avg_daily_fmt">%1$s kWh / day</string>
+    <string name="consumer_alerts_active_fmt">%1$d alert(s) require attention</string>
+    <string name="consumer_alerts_none">No active theft alerts</string>
+    <string name="consumer_rec_savings_fmt">Save ~%1$s/mo</string>
+    <string name="consumer_bill_status_fmt">Status: %1$s</string>
+    <string name="consumer_bill_empty_breakdown">No generated monthly invoice yet; see AI prediction chart below.</string>
+    <string name="consumer_bill_forecast_only">Status: FORECAST ONLY</string>
+    <string name="dash_placeholder">—</string>
+    <string name="consumer_live_chart_title">Real-Time Power Curve (kW)</string>
+    <string name="consumer_history_title">Consumption History</string>
+    <string name="consumer_period_daily">Daily</string>
+    <string name="consumer_period_weekly">Weekly</string>
+    <string name="consumer_period_monthly">Monthly</string>
+    <string name="consumer_usage_chart_title">Electricity Consumption (kWh)</string>
+    <string name="consumer_ai_recs_title">AI Energy Recommendations</string>
+    <string name="consumer_alerts_title">Theft &amp; Grid Alerts</string>
+    <string name="consumer_copilot_title">Ask PowerGuard AI Copilot</string>
+    <string name="consumer_copilot_hint">Ask about your bill, peak usage, or savings…</string>
+    <string name="consumer_copilot_ask">Ask AI</string>
+    <string name="consumer_billing_title">Current Billing Summary</string>
+    <string name="consumer_billing_chart_title">Bill History vs AI Prediction</string>
+    <string name="consumer_tariff_title">Active Tariff Plan</string>
+    <string name="consumer_last_updated">Updated: %1$s</string>
+
+    <!-- Profile & Settings -->
+    <string name="profile_theme_title">Appearance Theme</string>
+    <string name="profile_theme_system">System</string>
+    <string name="profile_theme_dark">Dark Navy</string>
+    <string name="profile_theme_light">Light</string>
+    <string name="profile_notif_title">Notification Preferences</string>
+    <string name="profile_notif_inapp">In-App Alerts</string>
+    <string name="profile_notif_email">Email Alerts</string>
+    <string name="profile_notif_push">Push Notifications (FCM)</string>
+    <string name="profile_security_title">Account Security</string>
+    <string name="profile_current_password">Current password</string>
+    <string name="profile_new_password">New password</string>
+    <string name="profile_update_password">Update Password</string>
+
+    <!-- Utility Officer Module -->
+    <string name="utility_overview_title">Utility Grid Operations</string>
+    <string name="utility_export_csv">Export Alerts CSV</string>
+    <string name="utility_consumers_title">Consumer Directory</string>
+    <string name="utility_search_consumers">Search name, email, or account…</string>
+    <string name="utility_meters_title">Smart Meters &amp; Live Telemetry</string>
+    <string name="utility_analytics_title">Theft &amp; Demand Analytics</string>
+    <string name="utility_alerts_title">Theft &amp; Grid Alerts</string>
+    <string name="utility_transformers_title">Transformer Health &amp; Load</string>
+    <string name="utility_map_legend">Risk: Red Critical · Amber High · Green Transformer</string>
+    <string name="utility_incidents_title">Field Incidents</string>
+    <string name="utility_new_incident">New Incident</string>
+    <string name="utility_incident_title_hint">Incident title</string>
+    <string name="utility_incident_desc_hint">Field findings &amp; meter details</string>
+    <string name="utility_add_comment_hint">Add field investigation note…</string>
+
+    <!-- Admin Module -->
+    <string name="admin_overview_title">Platform Command Center</string>
+    <string name="admin_theft_stats_title">Theft Detection Statistics</string>
+    <string name="admin_risk_dist_title">Risk Distribution</string>
+    <string name="admin_users_title">Users, Consumers &amp; Officers</string>
+    <string name="admin_search_users">Search users by name or email…</string>
+    <string name="admin_devices_title">Smart Meter &amp; Device Fleet</string>
+    <string name="admin_health_title">System Health, AI &amp; Audit</string>
+    <string name="admin_ai_models_title">AI / ML Model Telemetry</string>
+    <string name="admin_tab_health_ai">Health &amp; AI</string>
+    <string name="admin_tab_audit_logs">Audit Logs</string>
+    <string name="admin_tab_settings">Settings</string>
+    <string name="admin_platform_health_label">PLATFORM HEALTH</string>
+    <string name="admin_role_consumer">CONSUMER</string>
+    <string name="admin_role_officer">UTILITY_OFFICER</string>
+    <string name="admin_role_admin">ADMIN</string>
+    <string name="admin_action_restart">Restart</string>
+    <string name="admin_action_logs">Logs</string>
+    <string name="admin_action_maintenance">Maintenance</string>
+    <string name="admin_action_activate">Activate</string>
+    <string name="admin_action_suspend">Suspend</string>
+    <string name="admin_action_deactivate">Deactivate</string>
+    <string name="admin_device_meta_fmt">%1$s · FW %2$s</string>
+    <string name="admin_user_meta_fmt">%1$s · Status: %2$s</string>
+    <string name="admin_audit_action_fmt">%1$s · %2$s</string>
+    <string name="admin_audit_ip_fmt">%1$s · IP %2$s</string>
+    <string name="admin_setting_value_fmt">%1$s (scope: %2$s)</string>
+
+    <!-- Shared Filters & Actions -->
+    <string name="filter_all">ALL</string>
+    <string name="filter_all_title">All</string>
+    <string name="status_new">NEW</string>
+    <string name="status_investigating">INVESTIGATING</string>
+    <string name="status_resolved">RESOLVED</string>
+    <string name="status_open">OPEN</string>
+    <string name="status_in_progress">IN_PROGRESS</string>
+    <string name="priority_medium">MEDIUM</string>
+    <string name="priority_high">HIGH</string>
+    <string name="priority_critical">CRITICAL</string>
+    <string name="action_investigate">Investigate</string>
+    <string name="action_resolve">Resolve</string>
+    <string name="action_incident">Incident</string>
+    <string name="action_in_progress">In Progress</string>
+    <string name="action_post_note">Post Note</string>
+    <string name="utility_meter_meta_fmt">%1$s · Tap for live readings</string>
+    <string name="utility_transformer_load_fmt">%1$d%%</string>
+    <string name="utility_incident_meta_fmt">%1$s · %2$s</string>
+    <string name="utility_no_field_notes">No field notes yet.</string>
+</resources>
