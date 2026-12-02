@@ -72,6 +72,23 @@ jobs:
       - run: chmod +x gradlew
       - run: ./gradlew testDebugUnitTest lintDebug assembleDebug compileDebugAndroidTestJavaWithJavac --no-daemon
 
+  flutter:
+    name: Flutter (Analyze, Widget Tests & Web Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release
+
   docker:
     name: Docker Build
     runs-on: ubuntu-latest

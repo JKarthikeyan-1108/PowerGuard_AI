@@ -1,0 +1,25 @@
+name: powerguard_flutter
+description: POWERGUARD AI cross-platform Flutter client (Android, iOS, Web) backed by Firebase Auth, Cloud Firestore, Node.js REST APIs, and fl_chart analytics.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+  google_sign_in: ^7.2.0
+  fl_chart: ^1.3.2
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,11 @@
+{
+  "name": "PowerGuard AI",
+  "short_name": "PowerGuard",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0A1628",
+  "theme_color": "#0A1628",
+  "description": "Smart electricity monitoring, consumption analytics, and anomaly investigation alerts.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false
+}
