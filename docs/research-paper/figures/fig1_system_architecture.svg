@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  
+<defs>
+  <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="#334155"/>
+  </marker>
+</defs>
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <text x="640" y="34" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#0F172A">POWERGUARD AI: End-to-End Smart Grid Telemetry, AI Inference &amp; Flutter System Architecture</text>
+
+  <!-- Tier Containers -->
+  <rect x="28" y="58" width="265" height="585" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+  <text x="160" y="82" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1E3A5F">1. IoT Edge &amp; Sensing Layer</text>
+
+  <rect x="322" y="58" width="320" height="585" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="482" y="82" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1D4ED8">2. Backend &amp; Cloud Data Layer</text>
+
+  <rect x="672" y="58" width="275" height="585" rx="10" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="810" y="82" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#15803D">3. ML Training &amp; Inference</text>
+
+  <rect x="976" y="58" width="276" height="585" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" stroke-dasharray="7,5"/>
+  <text x="1114" y="82" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#B45309">4. Proposed Flutter Client Tier</text>
+
+  <!-- Tier 1 Boxes -->
+  
+  <rect x="48" y="108" width="225" height="118" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2" />
+  <rect x="48" y="108" width="225" height="32" rx="8" fill="#334155"/>
+  <rect x="48" y="130" width="225" height="10" fill="#334155"/>
+  <text x="160.5" y="129" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">AC Mains &amp; CT Sensor</text>
+  <text x="160.5" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">230V AC / 50Hz Supply</text>
+<text x="160.5" y="179" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Split-Core CT Coil (0-100A)</text>
+<text x="160.5" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Voltage Tap &amp; Neutral Line</text>
+  
+  <rect x="48" y="268" width="225" height="134" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="2" />
+  <rect x="48" y="268" width="225" height="32" rx="8" fill="#1E3A5F"/>
+  <rect x="48" y="290" width="225" height="10" fill="#1E3A5F"/>
+  <text x="160.5" y="289" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">PZEM-004T v3.0 Module</text>
+  <text x="160.5" y="320" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Optically Isolated AC Meter</text>
+<text x="160.5" y="339" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">RMS V, I, P, Energy, f, PF</text>
+<text x="160.5" y="358" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">TTL UART Interface (9600 bps)</text>
+<text x="160.5" y="377" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Class 1.0 Measurement</text>
+  
+  <rect x="48" y="444" width="225" height="152" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="2" />
+  <rect x="48" y="444" width="225" height="32" rx="8" fill="#1E3A5F"/>
+  <rect x="48" y="466" width="225" height="10" fill="#1E3A5F"/>
+  <text x="160.5" y="465" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">ESP32 DevKit MCU</text>
+  <text x="160.5" y="496" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">UART2 (GPIO 16/17) Polling</text>
+<text x="160.5" y="515" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Bounds Pre-Check &amp; Buffering</text>
+<text x="160.5" y="534" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Wi-Fi 802.11 b/g/n</text>
+<text x="160.5" y="553" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">MQTT / HTTPS JSON (/ingest)</text>
+
+  <!-- Tier 2 Boxes -->
+  
+  <rect x="346" y="108" width="272" height="162" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+  <rect x="346" y="108" width="272" height="32" rx="8" fill="#1D4ED8"/>
+  <rect x="346" y="130" width="272" height="10" fill="#1D4ED8"/>
+  <text x="482" y="129" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Node.js + Express.js API</text>
+  <text x="482" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">API Gateway &amp; Device Auth</text>
+<text x="482" y="179" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">x-api-key Header Validation</text>
+<text x="482" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Physical Range Guardrails</text>
+<text x="482" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Alert &amp; Analytics Orchestrator</text>
+<text x="482" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">REST Endpoints (/api/*)</text>
+  
+  <rect x="346" y="312" width="272" height="136" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+  <rect x="346" y="312" width="272" height="32" rx="8" fill="#1D4ED8"/>
+  <rect x="346" y="334" width="272" height="10" fill="#1D4ED8"/>
+  <text x="482" y="333" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Firebase Authentication</text>
+  <text x="482" y="364" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Email / Password Sign-In</text>
+<text x="482" y="383" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Google OAuth Sign-In</text>
+<text x="482" y="402" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Phone OTP Verification</text>
+<text x="482" y="421" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">JWT Token &amp; Role Claims</text>
+  
+  <rect x="346" y="488" width="272" height="136" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+  <rect x="346" y="488" width="272" height="32" rx="8" fill="#1D4ED8"/>
+  <rect x="346" y="510" width="272" height="10" fill="#1D4ED8"/>
+  <text x="482" y="509" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Cloud Firestore Database</text>
+  <text x="482" y="540" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Collections: users, meters,</text>
+<text x="482" y="559" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">readings, alerts, predictions,</text>
+<text x="482" y="578" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">deviceStatus, modelMetadata</text>
+<text x="482" y="597" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">RBAC Security Rules Enforced</text>
+
+  <!-- Tier 3 Boxes -->
+  
+  <rect x="694" y="108" width="232" height="162" rx="8" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+  <rect x="694" y="108" width="232" height="32" rx="8" fill="#15803D"/>
+  <rect x="694" y="130" width="232" height="10" fill="#15803D"/>
+  <text x="810" y="129" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">FastAPI Inference Service</text>
+  <text x="810" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Production ML Microservice</text>
+<text x="810" y="179" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">POST /predict &amp; /analyze</text>
+<text x="810" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Applies Saved StandardScaler</text>
+<text x="810" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Loads isolation_forest_v1.0</text>
+<text x="810" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Returns Score &amp; Risk Tier</text>
+  
+  <rect x="694" y="312" width="232" height="140" rx="8" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+  <rect x="694" y="312" width="232" height="32" rx="8" fill="#15803D"/>
+  <rect x="694" y="334" width="232" height="10" fill="#15803D"/>
+  <text x="810" y="333" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Anomaly Classification Logic</text>
+  <text x="810" y="364" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">NORMAL (Score &gt; 0.02)</text>
+<text x="810" y="383" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">SUSPICIOUS (-0.05 to 0.02)</text>
+<text x="810" y="402" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">HIGH_RISK (Score &lt; -0.05)</text>
+<text x="810" y="421" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Flags Potential Anomaly Only</text>
+  
+  <rect x="694" y="492" width="232" height="132" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="2" stroke-dasharray="7,5"/>
+  <rect x="694" y="492" width="232" height="32" rx="8" fill="#475569"/>
+  <rect x="694" y="514" width="232" height="10" fill="#475569"/>
+  <text x="810" y="513" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Kaggle Notebooks (Offline)</text>
+  <text x="810" y="544" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Dataset EDA (UCI / SGCC)</text>
+<text x="810" y="563" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Feature Engineering &amp; Split</text>
+<text x="810" y="582" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Model Training &amp; Export</text>
+<text x="810" y="601" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">(Not Production Runtime)</text>
+
+  <!-- Tier 4 Boxes -->
+  
+  <rect x="998" y="108" width="232" height="168" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2" stroke-dasharray="7,5"/>
+  <rect x="998" y="108" width="232" height="32" rx="8" fill="#B45309"/>
+  <rect x="998" y="130" width="232" height="10" fill="#B45309"/>
+  <text x="1114" y="129" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Flutter Cross-Platform App</text>
+  <text x="1114" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Single Dart Codebase</text>
+<text x="1114" y="179" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Android &amp; iOS Mobile Apps</text>
+<text x="1114" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Flutter Web (Vercel Hosting)</text>
+<text x="1114" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">fl_chart Time-Series Plots</text>
+<text x="1114" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Dark/Light Utility UX</text>
+  
+  <rect x="998" y="316" width="232" height="152" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2" stroke-dasharray="7,5"/>
+  <rect x="998" y="316" width="232" height="32" rx="8" fill="#B45309"/>
+  <rect x="998" y="338" width="232" height="10" fill="#B45309"/>
+  <text x="1114" y="337" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">8 Application Modules</text>
+  <text x="1114" y="368" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Auth, Overview Dashboard,</text>
+<text x="1114" y="387" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Live V/I/P/kWh, Analytics,</text>
+<text x="1114" y="406" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">ML Anomaly Alerts, Devices,</text>
+<text x="1114" y="425" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Alert History &amp; fl_chart</text>
+  
+  <rect x="998" y="504" width="232" height="120" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2" stroke-dasharray="7,5"/>
+  <rect x="998" y="504" width="232" height="32" rx="8" fill="#B45309"/>
+  <rect x="998" y="526" width="232" height="10" fill="#B45309"/>
+  <text x="1114" y="525" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Investigation Workflow</text>
+  <text x="1114" y="556" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Utility Operator Triage</text>
+<text x="1114" y="575" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Inspect Anomaly Context</text>
+<text x="1114" y="594" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Verify Meter / Fault on Site</text>
+
+  <!-- Arrows -->
+  <line x1="160" y1="226" x2="160" y2="268" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="135" y="226" width="50" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="160" y="239" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Sense</text>
+  <line x1="160" y1="402" x2="160" y2="444" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="138.8" y="402" width="42.4" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="160" y="415" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">UART</text>
+  <path d="M 273 520 L 310 520 L 310 188 L 346 188" fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="241.2" y="327" width="133.6" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+           <text x="308" y="340" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Wi-Fi MQTT/HTTPS</text>
+  <line x1="482" y1="270" x2="482" y2="312" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="453.2" y="270" width="57.599999999999994" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="482" y="283" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Verify</text>
+  <line x1="482" y1="448" x2="482" y2="488" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="449.4" y="447" width="65.19999999999999" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="482" y="460" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Persist</text>
+  <line x1="618" y1="188" x2="694" y2="188" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="634.8" y="161" width="42.4" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="656" y="174" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">REST</text>
+  <line x1="810" y1="270" x2="810" y2="312" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="785" y="270" width="50" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="810" y="283" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Score</text>
+  <path d="M 694 382 L 656 382 L 656 535 L 618 535" fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="627.2" y="455" width="57.599999999999994" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+           <text x="656" y="468" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Alerts</text>
+  <line x1="810" y1="492" x2="810" y2="452" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="805.8" y="463" width="118.39999999999999" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="865" y="476" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">.joblib Export</text>
+  <path d="M 482 108 L 482 92 L 1114 92 L 1114 108" fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="766" y="83" width="88" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+           <text x="810" y="96" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">HTTPS REST</text>
+  <path d="M 482 624 L 482 636 L 960 636 L 960 210 L 998 210" fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="639" y="627" width="202" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+           <text x="740" y="640" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Firestore Realtime Stream</text>
+  <line x1="1114" y1="276" x2="1114" y2="316" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="1081.4" y="275" width="65.19999999999999" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="1114" y="288" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Modules</text>
+  <line x1="1114" y1="468" x2="1114" y2="504" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="1085.2" y="465" width="57.599999999999994" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="1114" y="478" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Action</text>
+
+  <!-- Legend -->
+  <rect x="28" y="660" width="1224" height="44" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="48" y="674" width="18" height="16" rx="3" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="74" y="687" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#0F172A">Solid Border: Implemented Backend / AI / IoT Specification Components</text>
+  <rect x="570" y="674" width="18" height="16" rx="3" fill="#FFFFFF" stroke="#B45309" stroke-width="2" stroke-dasharray="4,3"/>
+  <text x="596" y="687" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#0F172A">Dashed Border: Proposed Cross-Platform Flutter Client / Offline Kaggle Training Pipeline</text>
+</svg>

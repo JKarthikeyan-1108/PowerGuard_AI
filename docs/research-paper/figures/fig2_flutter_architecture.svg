@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+  
+<defs>
+  <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="#334155"/>
+  </marker>
+</defs>
+  <rect width="1200" height="680" fill="#FFFFFF"/>
+  <text x="600" y="34" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19.5" font-weight="bold" fill="#0F172A">Proposed Flutter Cross-Platform Client Architecture (Android, iOS &amp; Web)</text>
+
+  <rect x="40" y="60" width="1120" height="190" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" stroke-dasharray="7,4"/>
+  <text x="600" y="84" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#B45309">Presentation Layer — Flutter UI Widgets &amp; fl_chart Visualization</text>
+
+  
+  <rect x="60" y="102" width="250" height="130" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2" />
+  <rect x="60" y="102" width="250" height="32" rx="8" fill="#B45309"/>
+  <rect x="60" y="124" width="250" height="10" fill="#B45309"/>
+  <text x="185" y="123" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">1. Auth &amp; Role Gate</text>
+  <text x="185" y="154" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Email/Password Login</text>
+<text x="185" y="173" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Google Sign-In / Phone OTP</text>
+<text x="185" y="192" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Role Routing &amp; Session Check</text>
+  
+  <rect x="330" y="102" width="265" height="130" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2" />
+  <rect x="330" y="102" width="265" height="32" rx="8" fill="#B45309"/>
+  <rect x="330" y="124" width="265" height="10" fill="#B45309"/>
+  <text x="462.5" y="123" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">2-4. Monitoring &amp; Analytics</text>
+  <text x="462.5" y="154" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Energy Overview Dashboard</text>
+<text x="462.5" y="173" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Live V, I, P, kWh Stream Cards</text>
+<text x="462.5" y="192" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">fl_chart Usage &amp; Forecast Curves</text>
+  
+  <rect x="615" y="102" width="265" height="130" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2" />
+  <rect x="615" y="102" width="265" height="32" rx="8" fill="#B45309"/>
+  <rect x="615" y="124" width="265" height="10" fill="#B45309"/>
+  <text x="747.5" y="123" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">5 &amp; 7. ML Anomaly Alerts</text>
+  <text x="747.5" y="154" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Risk Tier Badges (HIGH/SUSP)</text>
+<text x="747.5" y="173" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Alert History &amp; Filter Tabs</text>
+<text x="747.5" y="192" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Investigation Status Tracking</text>
+  
+  <rect x="900" y="102" width="240" height="130" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2" />
+  <rect x="900" y="102" width="240" height="32" rx="8" fill="#B45309"/>
+  <rect x="900" y="124" width="240" height="10" fill="#B45309"/>
+  <text x="1020" y="123" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">6. Device Management</text>
+  <text x="1020" y="154" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Register Meter ID &amp; Location</text>
+<text x="1020" y="173" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">ESP32 / PZEM Sensor Health</text>
+<text x="1020" y="192" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Simulated vs Live Badges</text>
+
+  <rect x="40" y="280" width="1120" height="130" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="600" y="304" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1D4ED8">Application &amp; State Management Layer (Dart ViewModels / Providers)</text>
+  
+  <rect x="80" y="320" width="310" height="74" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+  <rect x="80" y="320" width="310" height="32" rx="8" fill="#1D4ED8"/>
+  <rect x="80" y="342" width="310" height="10" fill="#1D4ED8"/>
+  <text x="235" y="341" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">AuthNotifier &amp; Token Controller</text>
+  <text x="235" y="372" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Binds Firebase ID Token + User Role</text>
+  
+  <rect x="445" y="320" width="310" height="74" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+  <rect x="445" y="320" width="310" height="32" rx="8" fill="#1D4ED8"/>
+  <rect x="445" y="342" width="310" height="10" fill="#1D4ED8"/>
+  <text x="600" y="341" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Telemetry &amp; Chart State Mapper</text>
+  <text x="600" y="372" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Transforms readings to fl_chart FlSpot</text>
+  
+  <rect x="810" y="320" width="310" height="74" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+  <rect x="810" y="320" width="310" height="32" rx="8" fill="#1D4ED8"/>
+  <rect x="810" y="342" width="310" height="10" fill="#1D4ED8"/>
+  <text x="965" y="341" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Alert &amp; Device Repository</text>
+  <text x="965" y="372" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Merges Live Stream &amp; Historical Queries</text>
+
+  <rect x="40" y="440" width="1120" height="175" rx="10" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="600" y="464" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#15803D">Data &amp; Cloud Integration Layer (Target Build: Android / iOS / Flutter Web on Vercel)</text>
+  
+  <rect x="80" y="484" width="310" height="112" rx="8" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+  <rect x="80" y="484" width="310" height="32" rx="8" fill="#15803D"/>
+  <rect x="80" y="506" width="310" height="10" fill="#15803D"/>
+  <text x="235" y="505" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">firebase_auth SDK</text>
+  <text x="235" y="536" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Authenticated Identity Lifecycle</text>
+<text x="235" y="555" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">JWT ID Token Auto-Refresh</text>
+<text x="235" y="574" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Password Reset &amp; Account Delete</text>
+  
+  <rect x="445" y="484" width="310" height="112" rx="8" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+  <rect x="445" y="484" width="310" height="32" rx="8" fill="#15803D"/>
+  <rect x="445" y="506" width="310" height="10" fill="#15803D"/>
+  <text x="600" y="505" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">cloud_firestore SDK</text>
+  <text x="600" y="536" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Realtime StreamBuilder Listeners</text>
+<text x="600" y="555" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">meters, readings, alerts queries</text>
+<text x="600" y="574" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Offline Persistence Cache</text>
+  
+  <rect x="810" y="484" width="310" height="112" rx="8" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+  <rect x="810" y="484" width="310" height="32" rx="8" fill="#15803D"/>
+  <rect x="810" y="506" width="310" height="10" fill="#15803D"/>
+  <text x="965" y="505" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">Authenticated HTTPS REST</text>
+  <text x="965" y="536" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Calls Node.js/Express Backend</text>
+<text x="965" y="555" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Bearer JWT Verification Header</text>
+<text x="965" y="574" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Device Commands &amp; ML Trigger</text>
+
+  <line x1="235" y1="250" x2="235" y2="280" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+
+  <line x1="965" y1="250" x2="965" y2="280" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+
+  <line x1="235" y1="410" x2="235" y2="440" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+
+  <line x1="965" y1="410" x2="965" y2="440" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+
+
+  <text x="600" y="652" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#475569">Note: Dashed UI tier denotes the proposed Flutter architecture; Firebase Auth, Cloud Firestore &amp; Node.js/FastAPI services represent the backend stack.</text>
+</svg>

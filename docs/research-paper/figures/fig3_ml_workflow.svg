@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="660" viewBox="0 0 1240 660">
+  
+<defs>
+  <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="#334155"/>
+  </marker>
+</defs>
+  <rect width="1240" height="660" fill="#FFFFFF"/>
+  <text x="620" y="34" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19.5" font-weight="bold" fill="#0F172A">Machine Learning Workflow: Offline Kaggle Training vs. Live FastAPI Deployment</text>
+
+  <!-- Top Swimlane -->
+  <rect x="30" y="58" width="1180" height="275" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+  <text x="50" y="84" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#1E293B">Stage A: Offline Kaggle Notebook Experimentation &amp; Training (Not Runtime Inference Server)</text>
+
+  
+  <rect x="50" y="108" width="210" height="185" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2" />
+  <rect x="50" y="108" width="210" height="32" rx="8" fill="#334155"/>
+  <rect x="50" y="130" width="210" height="10" fill="#334155"/>
+  <text x="155" y="129" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">1. Dataset Acquisition</text>
+  <text x="155" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">UCI Household Electric</text>
+<text x="155" y="179" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Power Consumption (47 mo,</text>
+<text x="155" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">2.07M rows, unlabeled)</text>
+<text x="155" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">SGCC Daily Dataset</text>
+<text x="155" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">(Labeled Theft Benchmark)</text>
+<text x="155" y="255" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Strict Label Transparency</text>
+  
+  <rect x="286" y="108" width="210" height="185" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2" />
+  <rect x="286" y="108" width="210" height="32" rx="8" fill="#334155"/>
+  <rect x="286" y="130" width="210" height="10" fill="#334155"/>
+  <text x="391" y="129" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">2. Cleaning &amp; Features</text>
+  <text x="391" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Resolve '?' via ffill/interp</text>
+<text x="391" y="179" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Filter Bounds (180-270V)</text>
+<text x="391" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">8 Features: V, I, P, PF, f,</text>
+<text x="391" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Apparent Power S=V*I/1000,</text>
+<text x="391" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Cyclic hour_sin, hour_cos</text>
+<text x="391" y="255" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Rolling 24h Deviations</text>
+  
+  <rect x="522" y="108" width="210" height="185" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+  <rect x="522" y="108" width="210" height="32" rx="8" fill="#1D4ED8"/>
+  <rect x="522" y="130" width="210" height="10" fill="#1D4ED8"/>
+  <text x="627" y="129" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">3. Chronological Split</text>
+  <text x="627" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">First 80% Chronological</text>
+<text x="627" y="179" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Train Set (Zero Leakage)</text>
+<text x="627" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Final 20% Test Set</text>
+<text x="627" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Fit StandardScaler on</text>
+<text x="627" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Training Partition Only</text>
+<text x="627" y="255" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Save Mean/Scale Vectors</text>
+  
+  <rect x="758" y="108" width="210" height="185" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+  <rect x="758" y="108" width="210" height="32" rx="8" fill="#1D4ED8"/>
+  <rect x="758" y="130" width="210" height="10" fill="#1D4ED8"/>
+  <text x="863" y="129" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">4. Training &amp; Baselines</text>
+  <text x="863" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Primary: Isolation Forest</text>
+<text x="863" y="179" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">(150 trees, contam=0.03)</text>
+<text x="863" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Threshold = 0.0119</text>
+<text x="863" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Baselines: Z-Score,</text>
+<text x="863" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">RF / XGBoost (Simulated</text>
+<text x="863" y="255" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Fault Benchmark Only)</text>
+  
+  <rect x="994" y="108" width="196" height="185" rx="8" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+  <rect x="994" y="108" width="196" height="32" rx="8" fill="#15803D"/>
+  <rect x="994" y="130" width="196" height="10" fill="#15803D"/>
+  <text x="1092" y="129" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">5. Artifact Export</text>
+  <text x="1092" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">isolation_forest_v1.0</text>
+<text x="1092" y="179" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">.joblib Serializer</text>
+<text x="1092" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">scaler_v1.0.joblib</text>
+<text x="1092" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">model_metadata.json</text>
+<text x="1092" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Feature Ordering Lock</text>
+<text x="1092" y="255" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Bound Validation Rules</text>
+
+  <!-- Bottom Swimlane -->
+  <rect x="30" y="365" width="1180" height="255" rx="10" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="50" y="391" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#15803D">Stage B: Production Real-Time FastAPI Microservice Inference (Decoupled from Kaggle)</text>
+
+  
+  <rect x="50" y="415" width="225" height="165" rx="8" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+  <rect x="50" y="415" width="225" height="32" rx="8" fill="#15803D"/>
+  <rect x="50" y="437" width="225" height="10" fill="#15803D"/>
+  <text x="162.5" y="436" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">6. Telemetry Arrival</text>
+  <text x="162.5" y="467" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">ESP32 / PZEM-004T</text>
+<text x="162.5" y="486" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">via Node.js Express API</text>
+<text x="162.5" y="505" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Validates API Key &amp;</text>
+<text x="162.5" y="524" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Physical Bounds</text>
+<text x="162.5" y="543" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">(V, I, P, PF, f)</text>
+  
+  <rect x="315" y="415" width="240" height="165" rx="8" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+  <rect x="315" y="415" width="240" height="32" rx="8" fill="#15803D"/>
+  <rect x="315" y="437" width="240" height="10" fill="#15803D"/>
+  <text x="435" y="436" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">7. Feature Alignment</text>
+  <text x="435" y="467" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">FastAPI Receives JSON</text>
+<text x="435" y="486" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Derives S, hour_sin,</text>
+<text x="435" y="505" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">hour_cos Exactly in</text>
+<text x="435" y="524" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">model_metadata.json</text>
+<text x="435" y="543" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Order (8 Features)</text>
+  
+  <rect x="595" y="415" width="260" height="165" rx="8" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+  <rect x="595" y="415" width="260" height="32" rx="8" fill="#15803D"/>
+  <rect x="595" y="437" width="260" height="10" fill="#15803D"/>
+  <text x="725" y="436" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">8. FastAPI Scoring</text>
+  <text x="725" y="467" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Applies Loaded Scaler</text>
+<text x="725" y="486" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Runs Isolation Forest</text>
+<text x="725" y="505" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">decision_function(x)</text>
+<text x="725" y="524" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Returns Anomaly Score</text>
+<text x="725" y="543" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">&amp; Simulated Flag</text>
+  
+  <rect x="895" y="415" width="295" height="165" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2" />
+  <rect x="895" y="415" width="295" height="32" rx="8" fill="#B45309"/>
+  <rect x="895" y="437" width="295" height="10" fill="#B45309"/>
+  <text x="1042.5" y="436" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">9. Decision &amp; Persistence</text>
+  <text x="1042.5" y="467" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Score &gt; 0.02: NORMAL</text>
+<text x="1042.5" y="486" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">-0.05..0.02: SUSPICIOUS</text>
+<text x="1042.5" y="505" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Score &lt; -0.05: HIGH_RISK</text>
+<text x="1042.5" y="524" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Saves Alert to Firestore</text>
+<text x="1042.5" y="543" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#1F2937">Pushes to Flutter Client</text>
+
+  <line x1="260" y1="200" x2="286" y2="200" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+
+  <line x1="496" y1="200" x2="522" y2="200" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+
+  <line x1="732" y1="200" x2="758" y2="200" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+
+  <line x1="968" y1="200" x2="994" y2="200" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+
+  <line x1="1092" y1="293" x2="725" y2="415" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="820.4" y="337" width="179.2" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="910" y="350" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Deploy Model Artifacts</text>
+  <line x1="275" y1="497" x2="315" y2="497" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="273.8" y="476" width="42.4" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="295" y="489" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">HTTP</text>
+  <line x1="555" y1="497" x2="595" y2="497" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="557.6" y="476" width="34.8" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="575" y="489" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Vec</text>
+  <line x1="855" y1="497" x2="895" y2="497" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="850" y="476" width="50" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+       <text x="875" y="489" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#0F172A">Score</text>
+</svg>
