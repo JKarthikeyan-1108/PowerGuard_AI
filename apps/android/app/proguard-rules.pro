@@ -28,7 +28,8 @@
 # Lottie
 -keep class com.airbnb.lottie.** { *; }
 
-# Google Play Services & Credential Manager
+# Google Play Services, Firebase & Credential Manager
 -keep class com.google.android.gms.** { *; }
+-keep class com.google.firebase.** { *; }
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**

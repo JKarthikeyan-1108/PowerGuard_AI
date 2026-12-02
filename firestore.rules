@@ -30,6 +30,35 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function isValidBill(data) {
+      return data.keys().hasAll(['consumerId', 'billingPeriod', 'totalAmount', 'status']) &&
+        data.consumerId is string &&
+        data.billingPeriod is string &&
+        data.totalAmount is number && data.totalAmount >= 0 &&
+        data.status in ['PAID', 'PENDING', 'OVERDUE'];
+    }
+
+    function isValidTariff(data) {
+      return data.keys().hasAll(['name', 'type', 'baseRate']) &&
+        data.name is string && data.name.size() > 0 &&
+        data.baseRate is number && data.baseRate >= 0;
+    }
+
+    function isValidTransformer(data) {
+      return data.keys().hasAll(['name', 'capacity', 'currentLoad', 'status']) &&
+        data.name is string &&
+        data.capacity is number && data.capacity > 0 &&
+        data.currentLoad is number && data.currentLoad >= 0;
+    }
+
+    function isValidIncident(data) {
+      return data.keys().hasAll(['title', 'description', 'priority', 'status']) &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.priority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+        data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+    }
+
     // ── Users Collection ──────────────────────────────────────────
     match /users/{userId} {
       // Consumers can view own profile; operators/admins can view all
@@ -125,6 +154,61 @@ service cloud.firestore {
       // Model versions and metadata are readable by authenticated users
       allow read: if isAuthenticated();
       allow write: if isAdmin();
+    }
+
+    // ── Bills Collection ──────────────────────────────────────────
+    match /bills/{billId} {
+      allow read: if isUtilityOperator() || (
+        isAuthenticated() && resource.data.consumerId == request.auth.uid
+      );
+      allow create, update: if isUtilityOperator() && isValidBill(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ── Tariffs Collection ────────────────────────────────────────
+    match /tariffs/{tariffId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidTariff(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ── Transformers Collection ───────────────────────────────────
+    match /transformers/{transformerId} {
+      allow read: if isUtilityOperator();
+      allow create, update: if isUtilityOperator() && isValidTransformer(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ── Incidents Collection ──────────────────────────────────────
+    match /incidents/{incidentId} {
+      allow read: if isUtilityOperator();
+      allow create, update: if isUtilityOperator() && isValidIncident(request.resource.data);
+      allow delete: if isAdmin();
+
+      match /comments/{commentId} {
+        allow read: if isUtilityOperator();
+        allow create: if isUtilityOperator() &&
+          request.resource.data.keys().hasAll(['content', 'createdAt']) &&
+          request.resource.data.content is string &&
+          request.resource.data.content.size() > 0;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // ── Audit Logs & System Settings (Admin Restricted) ───────────
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasAll(['action', 'timestamp']) &&
+        request.resource.data.action is string;
+      allow update, delete: if false;
+    }
+
+    match /settings/{settingId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() &&
+        request.resource.data.keys().hasAll(['key', 'value']) &&
+        request.resource.data.key is string;
     }
   }
 }

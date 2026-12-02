@@ -26,6 +26,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.powerguard.app.BuildConfig;
 import com.powerguard.app.R;
+import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.databinding.FragmentLoginBinding;
 import com.powerguard.app.navigation.RoleNavigator;
@@ -109,7 +110,11 @@ public class LoginFragment extends Fragment {
     }
 
     private void launchGoogleSignIn() {
-        if (BuildConfig.GOOGLE_WEB_CLIENT_ID == null || BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()) {
+        String webClientId = FirebaseClientProvider.resolveWebClientId(
+                requireContext(),
+                BuildConfig.GOOGLE_WEB_CLIENT_ID
+        );
+        if (webClientId.isEmpty()) {
             showError(getString(R.string.auth_google_not_configured));
             return;
         }
@@ -117,7 +122,7 @@ public class LoginFragment extends Fragment {
         CredentialManager credentialManager = CredentialManager.create(requireContext());
         GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(false)
-                .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
+                .setServerClientId(webClientId)
                 .setAutoSelectEnabled(false)
                 .build();
 

@@ -1,6 +1,7 @@
 package com.powerguard.app.viewmodel;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -10,6 +11,9 @@ import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.firebase.FirebaseAuthDataSource;
+import com.powerguard.app.data.firebase.FirebaseClientProvider;
+import com.powerguard.app.data.firebase.FirebaseFirestoreDataSource;
 import com.powerguard.app.data.local.SecureSessionManager;
 import com.powerguard.app.data.models.ApiResponse;
 import com.powerguard.app.data.models.AuthModels;
@@ -22,23 +26,45 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Manages user profile, theme mode, notification preferences, and password changes.
+ * Manages user profile, theme mode, notification preferences, and password changes
+ * via Firebase Auth + Firestore (when initialized) or Retrofit REST APIs.
  */
 public class ProfileViewModel extends ViewModel {
 
     private final PowerGuardApiService apiService;
     private final SecureSessionManager sessionManager;
+    private final FirebaseAuthDataSource firebaseAuthDataSource;
+    private final FirebaseFirestoreDataSource firestoreDataSource;
+    private final boolean useFirebase;
     private final MediatorLiveData<Resource<User>> profileState = new MediatorLiveData<>();
-    private final MutableLiveData<Resource<ConsumerModels.NotificationPreference>> prefsState = new MutableLiveData<>();
-    private final MutableLiveData<Resource<String>> passwordChangeState = new MutableLiveData<>();
+    private final MediatorLiveData<Resource<ConsumerModels.NotificationPreference>> prefsState = new MediatorLiveData<>();
+    private final MediatorLiveData<Resource<String>> passwordChangeState = new MediatorLiveData<>();
+    private LiveData<Resource<User>> currentProfileSource;
+    private LiveData<Resource<ConsumerModels.NotificationPreference>> currentPrefsSource;
+    private LiveData<Resource<String>> currentPwdSource;
 
     public ProfileViewModel() {
-        this(RetrofitClient.getApiService(), PowerGuardApp.getInstance().getSessionManager());
+        this(
+                RetrofitClient.getApiService(),
+                PowerGuardApp.getInstance().getSessionManager(),
+                FirebaseClientProvider.isAvailable()
+        );
     }
 
     public ProfileViewModel(@NonNull PowerGuardApiService apiService, @NonNull SecureSessionManager sessionManager) {
+        this(apiService, sessionManager, false);
+    }
+
+    public ProfileViewModel(
+            @NonNull PowerGuardApiService apiService,
+            @NonNull SecureSessionManager sessionManager,
+            boolean useFirebase
+    ) {
         this.apiService = apiService;
         this.sessionManager = sessionManager;
+        this.useFirebase = useFirebase;
+        this.firebaseAuthDataSource = useFirebase ? new FirebaseAuthDataSource(sessionManager) : null;
+        this.firestoreDataSource = useFirebase ? new FirebaseFirestoreDataSource(sessionManager) : null;
     }
 
     public LiveData<Resource<User>> getProfileState() { return profileState; }
@@ -53,6 +79,11 @@ public class ProfileViewModel extends ViewModel {
     }
 
     public void loadProfileAndPreferences() {
+        if (useFirebase && firestoreDataSource != null) {
+            bindProfile(firestoreDataSource.getProfile());
+            bindPrefs(firestoreDataSource.getNotificationPreferences());
+            return;
+        }
         profileState.setValue(Resource.loading(null));
         apiService.getProfile().enqueue(new Callback<ApiResponse<User>>() {
             @Override
@@ -92,6 +123,10 @@ public class ProfileViewModel extends ViewModel {
     }
 
     public void updatePreferences(@NonNull ConsumerModels.NotificationPreference pref) {
+        if (useFirebase && firestoreDataSource != null) {
+            bindPrefs(firestoreDataSource.updateNotificationPreferences(pref));
+            return;
+        }
         apiService.updateNotificationPreferences(pref).enqueue(new Callback<ApiResponse<ConsumerModels.NotificationPreference>>() {
             @Override
             public void onResponse(
@@ -111,6 +146,10 @@ public class ProfileViewModel extends ViewModel {
     }
 
     public void changePassword(@NonNull String currentPassword, @NonNull String newPassword) {
+        if (useFirebase && firebaseAuthDataSource != null) {
+            bindPwd(firebaseAuthDataSource.changePassword(currentPassword, newPassword));
+            return;
+        }
         passwordChangeState.setValue(Resource.loading(null));
         apiService.changePassword(new ConsumerModels.ChangePasswordRequest(currentPassword, newPassword))
                 .enqueue(new Callback<AuthModels.MessageResponse>() {
@@ -131,5 +170,23 @@ public class ProfileViewModel extends ViewModel {
                         passwordChangeState.postValue(Resource.error(ApiErrorParser.parseThrowable(t), null));
                     }
                 });
+    }
+
+    private void bindProfile(@NonNull LiveData<Resource<User>> source) {
+        if (currentProfileSource != null) profileState.removeSource(currentProfileSource);
+        currentProfileSource = source;
+        profileState.addSource(source, profileState::setValue);
+    }
+
+    private void bindPrefs(@NonNull LiveData<Resource<ConsumerModels.NotificationPreference>> source) {
+        if (currentPrefsSource != null) prefsState.removeSource(currentPrefsSource);
+        currentPrefsSource = source;
+        prefsState.addSource(source, prefsState::setValue);
+    }
+
+    private void bindPwd(@NonNull LiveData<Resource<String>> source) {
+        if (currentPwdSource != null) passwordChangeState.removeSource(currentPwdSource);
+        currentPwdSource = source;
+        passwordChangeState.addSource(source, passwordChangeState::setValue);
     }
 }

@@ -1,5 +1,7 @@
 package com.powerguard.app.data.repository;
 
+import android.app.Activity;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
@@ -9,6 +11,8 @@ import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.firebase.FirebaseAuthDataSource;
+import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.local.PowerGuardDatabase;
 import com.powerguard.app.data.local.SecureSessionManager;
 import com.powerguard.app.data.models.ApiResponse;
@@ -25,20 +29,24 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Handles authentication flows, Keystore-backed session persistence, and profile hydration.
+ * Handles authentication flows (Firebase Auth + Firestore by default when Firebase is configured,
+ * with Retrofit REST fallback), Keystore-backed session persistence, and profile hydration.
  */
 public class AuthRepository {
 
     private final PowerGuardApiService apiService;
     private final SecureSessionManager sessionManager;
     private final PowerGuardDatabase database;
+    private final FirebaseAuthDataSource firebaseAuthDataSource;
+    private final boolean useFirebase;
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
 
     public AuthRepository() {
         this(
                 RetrofitClient.getApiService(),
                 PowerGuardApp.getInstance().getSessionManager(),
-                PowerGuardApp.getInstance().getDatabase()
+                PowerGuardApp.getInstance().getDatabase(),
+                FirebaseClientProvider.isAvailable()
         );
     }
 
@@ -47,32 +55,69 @@ public class AuthRepository {
             @NonNull SecureSessionManager sessionManager,
             @Nullable PowerGuardDatabase database
     ) {
+        this(apiService, sessionManager, database, false);
+    }
+
+    public AuthRepository(
+            @NonNull PowerGuardApiService apiService,
+            @NonNull SecureSessionManager sessionManager,
+            @Nullable PowerGuardDatabase database,
+            boolean useFirebase
+    ) {
         this.apiService = apiService;
         this.sessionManager = sessionManager;
         this.database = database;
+        this.useFirebase = useFirebase;
+        this.firebaseAuthDataSource = useFirebase ? new FirebaseAuthDataSource(sessionManager) : null;
     }
 
     public LiveData<Resource<User>> login(@NonNull String email, @NonNull String password) {
+        if (useFirebase && firebaseAuthDataSource != null) {
+            return firebaseAuthDataSource.loginWithEmail(email, password);
+        }
         return executeAuthCall(apiService.login(new AuthModels.LoginRequest(email.trim(), password)));
     }
 
     public LiveData<Resource<User>> register(@NonNull AuthModels.RegisterRequest request) {
+        if (useFirebase && firebaseAuthDataSource != null) {
+            return firebaseAuthDataSource.registerConsumer(request);
+        }
         return executeAuthCall(apiService.register(request));
     }
 
     public LiveData<Resource<User>> loginWithGoogle(@NonNull String idToken) {
+        if (useFirebase && firebaseAuthDataSource != null) {
+            return firebaseAuthDataSource.loginWithGoogle(idToken);
+        }
         return executeAuthCall(apiService.googleLogin(new AuthModels.GoogleLoginRequest(idToken)));
     }
 
     public LiveData<Resource<String>> sendPhoneOtp(@NonNull String phone) {
+        return sendPhoneOtp(null, phone, null);
+    }
+
+    public LiveData<Resource<String>> sendPhoneOtp(
+            @Nullable Activity activity,
+            @NonNull String phone,
+            @Nullable MutableLiveData<Resource<User>> autoVerifiedTarget
+    ) {
+        if (useFirebase && firebaseAuthDataSource != null) {
+            return firebaseAuthDataSource.sendPhoneOtp(activity, phone, autoVerifiedTarget);
+        }
         return executeMessageCall(apiService.sendPhoneOtp(new AuthModels.SendOtpRequest(phone.trim())));
     }
 
     public LiveData<Resource<User>> verifyPhoneOtp(@NonNull String phone, @NonNull String code) {
+        if (useFirebase && firebaseAuthDataSource != null) {
+            return firebaseAuthDataSource.verifyPhoneOtp(phone, code);
+        }
         return executeAuthCall(apiService.verifyPhoneOtp(new AuthModels.VerifyOtpRequest(phone.trim(), code.trim())));
     }
 
     public LiveData<Resource<String>> forgotPassword(@NonNull String email) {
+        if (useFirebase && firebaseAuthDataSource != null) {
+            return firebaseAuthDataSource.sendPasswordReset(email);
+        }
         return executeMessageCall(apiService.forgotPassword(new AuthModels.ForgotPasswordRequest(email.trim())));
     }
 
@@ -81,6 +126,9 @@ public class AuthRepository {
     }
 
     public LiveData<Resource<User>> refreshSessionProfile() {
+        if (useFirebase && firebaseAuthDataSource != null) {
+            return firebaseAuthDataSource.refreshSessionProfile();
+        }
         MutableLiveData<Resource<User>> result = new MutableLiveData<>();
         if (!sessionManager.isLoggedIn()) {
             result.setValue(Resource.error("No active session", null));
@@ -122,6 +170,12 @@ public class AuthRepository {
 
     public LiveData<Resource<String>> logout() {
         MutableLiveData<Resource<String>> result = new MutableLiveData<>();
+        if (useFirebase && firebaseAuthDataSource != null) {
+            firebaseAuthDataSource.signOut();
+            clearLocalSessionAndCache();
+            result.setValue(Resource.success("Logged out"));
+            return result;
+        }
         result.setValue(Resource.loading(null));
 
         String refreshToken = sessionManager.getRefreshToken();
@@ -149,6 +203,11 @@ public class AuthRepository {
     public LiveData<Resource<String>> deleteMyAccount() {
         MutableLiveData<Resource<String>> result = new MutableLiveData<>();
         result.setValue(Resource.loading(null));
+
+        if (useFirebase && firebaseAuthDataSource != null) {
+            firebaseAuthDataSource.deleteCurrentUserAndScrubProfile(this::clearLocalSessionAndCache, result);
+            return result;
+        }
 
         apiService.deleteMyAccount().enqueue(new Callback<AuthModels.MessageResponse>() {
             @Override

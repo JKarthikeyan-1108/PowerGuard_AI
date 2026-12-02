@@ -128,6 +128,7 @@ dependencies {
     annotationProcessor libs.room.compiler
 
     implementation libs.security.crypto
+    implementation libs.guava
     implementation libs.work.runtime
 
     implementation libs.mpandroidchart
@@ -141,6 +142,8 @@ dependencies {
     implementation libs.googleid
     implementation libs.viewpager2
     implementation platform(libs.firebase.bom)
+    implementation libs.firebase.auth
+    implementation libs.firebase.firestore
     implementation libs.firebase.messaging
 
     testImplementation libs.junit

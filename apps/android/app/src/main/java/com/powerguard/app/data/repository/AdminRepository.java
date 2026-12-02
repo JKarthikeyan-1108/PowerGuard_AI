@@ -5,9 +5,12 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.firebase.FirebaseClientProvider;
+import com.powerguard.app.data.firebase.FirebaseFirestoreDataSource;
 import com.powerguard.app.data.models.AdminModels;
 import com.powerguard.app.data.models.ApiResponse;
 import com.powerguard.app.data.models.AuthModels;
@@ -23,56 +26,78 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Coordinates Admin endpoints: user/consumer/officer management, smart device control,
- * AI model monitoring, theft detection stats, audit logs, system settings, and health metrics.
+ * Coordinates Admin endpoints via Cloud Firestore (when Firebase is active) or Retrofit REST APIs:
+ * user management, smart device control, AI monitoring, audit logs, system settings, and health.
  */
 public class AdminRepository {
 
     private final PowerGuardApiService apiService;
+    private final FirebaseFirestoreDataSource firestoreDataSource;
+    private final boolean useFirebase;
 
     public AdminRepository() {
-        this(RetrofitClient.getApiService());
+        this(
+                RetrofitClient.getApiService(),
+                FirebaseClientProvider.isAvailable()
+                        ? new FirebaseFirestoreDataSource(PowerGuardApp.getInstance().getSessionManager())
+                        : null
+        );
     }
 
     public AdminRepository(@NonNull PowerGuardApiService apiService) {
+        this(apiService, null);
+    }
+
+    public AdminRepository(@NonNull PowerGuardApiService apiService, @Nullable FirebaseFirestoreDataSource firestoreDataSource) {
         this.apiService = apiService;
+        this.firestoreDataSource = firestoreDataSource;
+        this.useFirebase = firestoreDataSource != null;
     }
 
     public LiveData<Resource<ConsumerModels.DashboardOverview>> getOverview() {
+        if (useFirebase) return firestoreDataSource.getOverview();
         return enqueueEnvelope(apiService.getAnalyticsOverview());
     }
 
     public LiveData<Resource<UtilityModels.UtilityChartsPayload>> getCharts() {
+        if (useFirebase) return firestoreDataSource.getUtilityCharts();
         return enqueueEnvelope(apiService.getUtilityCharts());
     }
 
     public LiveData<Resource<List<User>>> getUsers(@Nullable String role, @Nullable String search) {
+        if (useFirebase) return firestoreDataSource.getUsers(role, search);
         String r = (role != null && !role.isEmpty()) ? role : null;
         String s = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
         return enqueueList(apiService.getUsers(r, s, 50));
     }
 
     public LiveData<Resource<String>> suspendUser(@NonNull String userId) {
+        if (useFirebase) return firestoreDataSource.updateUserStatus(userId, "SUSPENDED");
         return enqueueMessage(apiService.suspendUser(userId));
     }
 
     public LiveData<Resource<String>> activateUser(@NonNull String userId) {
+        if (useFirebase) return firestoreDataSource.updateUserStatus(userId, "ACTIVE");
         return enqueueMessage(apiService.activateUser(userId));
     }
 
     public LiveData<Resource<String>> deleteUser(@NonNull String userId) {
+        if (useFirebase) return firestoreDataSource.deleteUser(userId);
         return enqueueMessage(apiService.deleteUser(userId));
     }
 
     public LiveData<Resource<List<UtilityModels.MeterItem>>> getMeters() {
+        if (useFirebase) return firestoreDataSource.getMeters();
         return enqueueList(apiService.getMeters(50));
     }
 
     public LiveData<Resource<UtilityModels.MeterItem>> updateMeterStatus(@NonNull String meterId, @NonNull String status) {
+        if (useFirebase) return firestoreDataSource.updateMeterStatus(meterId, status);
         return enqueueEnvelope(apiService.updateMeterStatus(meterId, new AdminModels.UpdateMeterStatusRequest(status)));
     }
 
     public LiveData<Resource<String>> restartDevice(@NonNull String meterId) {
+        if (useFirebase) return firestoreDataSource.restartDevice(meterId);
         MutableLiveData<Resource<String>> liveData = new MutableLiveData<>();
         liveData.setValue(Resource.loading(null));
         apiService.restartDevice(meterId).enqueue(new Callback<AdminModels.DeviceActionResponse>() {
@@ -94,6 +119,7 @@ public class AdminRepository {
     }
 
     public LiveData<Resource<AdminModels.DeviceLogsData>> getDeviceLogs(@NonNull String meterId) {
+        if (useFirebase) return firestoreDataSource.getDeviceLogs(meterId);
         MutableLiveData<Resource<AdminModels.DeviceLogsData>> liveData = new MutableLiveData<>();
         liveData.setValue(Resource.loading(null));
         apiService.getDeviceLogs(meterId).enqueue(new Callback<AdminModels.DeviceLogEnvelope<AdminModels.DeviceLogsData>>() {
@@ -118,14 +144,17 @@ public class AdminRepository {
     }
 
     public LiveData<Resource<List<AdminModels.AuditLogItem>>> getAuditLogs() {
+        if (useFirebase) return firestoreDataSource.getAuditLogs();
         return enqueueList(apiService.getAuditLogs(50));
     }
 
     public LiveData<Resource<List<AdminModels.SystemSettingItem>>> getSystemSettings() {
+        if (useFirebase) return firestoreDataSource.getSystemSettings();
         return enqueueList(apiService.getSystemSettings());
     }
 
     public LiveData<Resource<AdminModels.HealthDashboard>> getMonitoringDashboard() {
+        if (useFirebase) return firestoreDataSource.getMonitoringDashboard();
         return enqueueEnvelope(apiService.getMonitoringDashboard());
     }
 

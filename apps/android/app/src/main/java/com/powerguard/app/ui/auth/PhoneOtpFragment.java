@@ -76,7 +76,7 @@ public class PhoneOtpFragment extends Fragment {
                 return;
             }
             binding.tilPhone.setError(null);
-            viewModel.sendPhoneOtp(phone);
+            viewModel.sendPhoneOtp(requireActivity(), phone);
         });
 
         binding.btnVerifyOtp.setOnClickListener(v -> {

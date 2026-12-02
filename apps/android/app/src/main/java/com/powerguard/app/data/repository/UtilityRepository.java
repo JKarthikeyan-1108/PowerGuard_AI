@@ -5,9 +5,12 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.firebase.FirebaseClientProvider;
+import com.powerguard.app.data.firebase.FirebaseFirestoreDataSource;
 import com.powerguard.app.data.models.ApiResponse;
 import com.powerguard.app.data.models.ConsumerModels;
 import com.powerguard.app.data.models.Resource;
@@ -21,30 +24,46 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Coordinates Utility Officer operations: consumers, meters, theft alert triage,
- * transformers, geographic risk heatmap, incidents, analytics, and CSV exports.
+ * Coordinates Utility Officer operations via Cloud Firestore (when Firebase is configured)
+ * or Retrofit REST APIs: consumers, meters, theft alert triage, transformers, risk map, incidents, and CSV.
  */
 public class UtilityRepository {
 
     private final PowerGuardApiService apiService;
+    private final FirebaseFirestoreDataSource firestoreDataSource;
+    private final boolean useFirebase;
 
     public UtilityRepository() {
-        this(RetrofitClient.getApiService());
+        this(
+                RetrofitClient.getApiService(),
+                FirebaseClientProvider.isAvailable()
+                        ? new FirebaseFirestoreDataSource(PowerGuardApp.getInstance().getSessionManager())
+                        : null
+        );
     }
 
     public UtilityRepository(@NonNull PowerGuardApiService apiService) {
+        this(apiService, null);
+    }
+
+    public UtilityRepository(@NonNull PowerGuardApiService apiService, @Nullable FirebaseFirestoreDataSource firestoreDataSource) {
         this.apiService = apiService;
+        this.firestoreDataSource = firestoreDataSource;
+        this.useFirebase = firestoreDataSource != null;
     }
 
     public LiveData<Resource<ConsumerModels.DashboardOverview>> getOverview() {
+        if (useFirebase) return firestoreDataSource.getOverview();
         return enqueueEnvelope(apiService.getAnalyticsOverview());
     }
 
     public LiveData<Resource<UtilityModels.UtilityChartsPayload>> getUtilityCharts() {
+        if (useFirebase) return firestoreDataSource.getUtilityCharts();
         return enqueueEnvelope(apiService.getUtilityCharts());
     }
 
     public LiveData<Resource<List<UtilityModels.ConsumerDirectoryItem>>> getConsumers(@Nullable String search) {
+        if (useFirebase) return firestoreDataSource.getConsumers(search);
         String q = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
         return enqueueList(apiService.getConsumers(q, 50));
     }
@@ -54,30 +73,37 @@ public class UtilityRepository {
     }
 
     public LiveData<Resource<List<UtilityModels.MeterItem>>> getMeters() {
+        if (useFirebase) return firestoreDataSource.getMeters();
         return enqueueList(apiService.getMeters(50));
     }
 
     public LiveData<Resource<List<ConsumerModels.MeterReading>>> getMeterReadings(@NonNull String meterId) {
+        if (useFirebase) return firestoreDataSource.getMeterReadings(meterId, null);
         return enqueueList(apiService.getMeterReadings(meterId, 7));
     }
 
     public LiveData<Resource<List<ConsumerModels.AlertItem>>> getAlerts() {
+        if (useFirebase) return firestoreDataSource.getAlerts();
         return enqueueList(apiService.getAlerts());
     }
 
     public LiveData<Resource<ConsumerModels.AlertItem>> updateAlertStatus(@NonNull String alertId, @NonNull String status) {
+        if (useFirebase) return firestoreDataSource.updateAlertStatus(alertId, status);
         return enqueueEnvelope(apiService.updateAlertStatus(alertId, new UtilityModels.UpdateAlertStatusRequest(status)));
     }
 
     public LiveData<Resource<List<UtilityModels.TransformerItem>>> getTransformers() {
+        if (useFirebase) return firestoreDataSource.getTransformers();
         return enqueueList(apiService.getTransformers(50));
     }
 
     public LiveData<Resource<List<UtilityModels.TheftHeatmapPoint>>> getTheftHeatmap() {
+        if (useFirebase) return firestoreDataSource.getTheftHeatmap();
         return enqueueList(apiService.getTheftHeatmap());
     }
 
     public LiveData<Resource<List<UtilityModels.IncidentItem>>> getIncidents(@Nullable String status) {
+        if (useFirebase) return firestoreDataSource.getIncidents(status);
         MutableLiveData<Resource<List<UtilityModels.IncidentItem>>> liveData = new MutableLiveData<>();
         liveData.setValue(Resource.loading(null));
         apiService.getIncidents(status).enqueue(new Callback<UtilityModels.IncidentEnvelope<UtilityModels.IncidentPage>>() {
@@ -116,11 +142,13 @@ public class UtilityRepository {
             @NonNull String priority,
             @Nullable String alertId
     ) {
+        if (useFirebase) return firestoreDataSource.createIncident(title, description, priority, alertId);
         return enqueueIncidentEnvelope(apiService.createIncident(
                 new UtilityModels.CreateIncidentRequest(title, description, priority, alertId)));
     }
 
     public LiveData<Resource<UtilityModels.IncidentItem>> updateIncidentStatus(@NonNull String id, @NonNull String status) {
+        if (useFirebase) return firestoreDataSource.updateIncidentStatus(id, status);
         return enqueueIncidentEnvelope(apiService.updateIncident(id, new UtilityModels.UpdateIncidentRequest(status)));
     }
 
@@ -129,6 +157,7 @@ public class UtilityRepository {
     }
 
     public LiveData<Resource<String>> exportAlertsCsv() {
+        if (useFirebase) return firestoreDataSource.exportAlertsCsv();
         MutableLiveData<Resource<String>> liveData = new MutableLiveData<>();
         liveData.setValue(Resource.loading(null));
         apiService.exportAlertsCsv().enqueue(new Callback<ResponseBody>() {

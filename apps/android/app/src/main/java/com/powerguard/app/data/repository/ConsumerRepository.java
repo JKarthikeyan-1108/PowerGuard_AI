@@ -8,6 +8,8 @@ import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.firebase.FirebaseClientProvider;
+import com.powerguard.app.data.firebase.FirebaseFirestoreDataSource;
 import com.powerguard.app.data.local.MeterCacheDao;
 import com.powerguard.app.data.local.MeterCacheEntity;
 import com.powerguard.app.data.models.ApiResponse;
@@ -25,52 +27,76 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Coordinates Consumer REST APIs with Room offline caching for telemetry, analytics,
- * billing, recommendations, and theft alerts.
+ * Coordinates Consumer Cloud Firestore queries (when Firebase is active) and Retrofit REST APIs
+ * with Room offline caching for telemetry, analytics, billing, recommendations, and theft alerts.
  */
 public class ConsumerRepository {
 
     private final PowerGuardApiService apiService;
     private final MeterCacheDao meterCacheDao;
+    private final FirebaseFirestoreDataSource firestoreDataSource;
+    private final boolean useFirebase;
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
 
     public ConsumerRepository() {
         this(
                 RetrofitClient.getApiService(),
-                PowerGuardApp.getInstance().getDatabase().meterCacheDao()
+                PowerGuardApp.getInstance().getDatabase().meterCacheDao(),
+                FirebaseClientProvider.isAvailable()
+                        ? new FirebaseFirestoreDataSource(PowerGuardApp.getInstance().getSessionManager())
+                        : null
         );
     }
 
     public ConsumerRepository(@NonNull PowerGuardApiService apiService, @NonNull MeterCacheDao meterCacheDao) {
+        this(apiService, meterCacheDao, null);
+    }
+
+    public ConsumerRepository(
+            @NonNull PowerGuardApiService apiService,
+            @NonNull MeterCacheDao meterCacheDao,
+            FirebaseFirestoreDataSource firestoreDataSource
+    ) {
         this.apiService = apiService;
         this.meterCacheDao = meterCacheDao;
+        this.firestoreDataSource = firestoreDataSource;
+        this.useFirebase = firestoreDataSource != null;
     }
 
     public LiveData<Resource<User>> getProfile() {
+        if (useFirebase) return firestoreDataSource.getProfile();
         return enqueueEnvelope(apiService.getProfile());
     }
 
     public LiveData<Resource<ConsumerModels.DashboardOverview>> getOverview() {
+        if (useFirebase) return firestoreDataSource.getOverview();
         return enqueueEnvelope(apiService.getAnalyticsOverview());
     }
 
     public LiveData<Resource<List<ConsumerModels.RealtimePowerPoint>>> getRealtimePower() {
+        if (useFirebase) return firestoreDataSource.getRealtimePower();
         return enqueueList(apiService.getConsumerRealtimePower());
     }
 
     public LiveData<Resource<List<ConsumerModels.ConsumptionPoint>>> getConsumptionHistory() {
+        if (useFirebase) return firestoreDataSource.getConsumptionHistory();
         return enqueueList(apiService.getConsumerConsumption());
     }
 
     public LiveData<Resource<List<ConsumerModels.BillChartPoint>>> getBillChartHistory() {
+        if (useFirebase) return firestoreDataSource.getBillChartHistory();
         return enqueueList(apiService.getConsumerBillHistoryChart());
     }
 
     public LiveData<Resource<ConsumerModels.RecommendationsPayload>> getRecommendations() {
+        if (useFirebase) return firestoreDataSource.getRecommendations();
         return enqueueEnvelope(apiService.getConsumerRecommendations());
     }
 
     public LiveData<Resource<List<ConsumerModels.MeterReading>>> getMeterReadings(@NonNull String meterId, int days) {
+        if (useFirebase) {
+            return firestoreDataSource.getMeterReadings(meterId, (id, latest) -> cacheLatestReading(id, latest));
+        }
         MutableLiveData<Resource<List<ConsumerModels.MeterReading>>> liveData = new MutableLiveData<>();
         liveData.setValue(Resource.loading(null));
 
@@ -107,18 +133,22 @@ public class ConsumerRepository {
     }
 
     public LiveData<Resource<List<ConsumerModels.AlertItem>>> getAlerts() {
+        if (useFirebase) return firestoreDataSource.getAlerts();
         return enqueueList(apiService.getAlerts());
     }
 
     public LiveData<Resource<List<ConsumerModels.BillItem>>> getConsumerBills(@NonNull String consumerId) {
+        if (useFirebase) return firestoreDataSource.getConsumerBills();
         return enqueueList(apiService.getConsumerBills(consumerId));
     }
 
     public LiveData<Resource<List<ConsumerModels.TariffPlan>>> getTariffPlans() {
+        if (useFirebase) return firestoreDataSource.getTariffPlans();
         return enqueueList(apiService.getTariffPlans());
     }
 
     public LiveData<Resource<ConsumerModels.CopilotChatResponse>> askCopilot(@NonNull String message) {
+        if (useFirebase) return firestoreDataSource.askCopilot(message);
         return enqueueEnvelope(apiService.chatWithCopilot(new ConsumerModels.CopilotChatRequest(message)));
     }
 

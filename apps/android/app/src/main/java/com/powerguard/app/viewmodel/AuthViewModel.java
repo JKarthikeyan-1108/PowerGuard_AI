@@ -1,8 +1,12 @@
 package com.powerguard.app.viewmodel;
 
+import android.app.Activity;
+
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
+import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.powerguard.app.data.models.AuthModels;
@@ -52,6 +56,12 @@ public class AuthViewModel extends ViewModel {
 
     public void sendPhoneOtp(@NonNull String phone) {
         observeAction(repository.sendPhoneOtp(phone));
+    }
+
+    public void sendPhoneOtp(@Nullable Activity activity, @NonNull String phone) {
+        MutableLiveData<Resource<User>> autoVerified = new MutableLiveData<>();
+        observeAuth(autoVerified);
+        observeAction(repository.sendPhoneOtp(activity, phone, autoVerified));
     }
 
     public void verifyPhoneOtp(@NonNull String phone, @NonNull String code) {
