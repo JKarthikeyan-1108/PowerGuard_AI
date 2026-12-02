@@ -93,9 +93,12 @@ jobs:
           RC=$?
           echo "$OUT"
           if [ $RC -ne 0 ]; then
-            echo "$OUT" | head -n 40 | while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error title=flutter analyze::$line"
-            done
+            FILTERED=$(echo "$OUT" | grep -E "error •|warning •|issues? found" | head -n 40)
+            if [ -z "$FILTERED" ]; then
+              FILTERED=$(echo "$OUT" | grep -v "package:flutter/material.dart" | head -n 40)
+            fi
+            ESCAPED=$(echo "$FILTERED" | tr '\n' '|' | sed 's/|/%0A/g')
+            echo "::error title=flutter analyze::$ESCAPED"
           fi
           exit $RC
       - name: Run flutter test
@@ -106,9 +109,8 @@ jobs:
           RC=$?
           echo "$OUT"
           if [ $RC -ne 0 ]; then
-            echo "$OUT" | tail -n 40 | while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error title=flutter test::$line"
-            done
+            ESCAPED=$(echo "$OUT" | tail -n 40 | tr '\n' '|' | sed 's/|/%0A/g')
+            echo "::error title=flutter test::$ESCAPED"
           fi
           exit $RC
       - name: Run flutter build web
@@ -119,9 +121,8 @@ jobs:
           RC=$?
           echo "$OUT"
           if [ $RC -ne 0 ]; then
-            echo "$OUT" | tail -n 40 | while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error title=flutter build web::$line"
-            done
+            ESCAPED=$(echo "$OUT" | tail -n 40 | tr '\n' '|' | sed 's/|/%0A/g')
+            echo "::error title=flutter build web::$ESCAPED"
           fi
           exit $RC
 
