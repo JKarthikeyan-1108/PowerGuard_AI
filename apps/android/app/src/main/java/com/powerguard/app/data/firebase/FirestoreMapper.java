@@ -7,6 +7,7 @@ import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.powerguard.app.data.models.AdminModels;
 import com.powerguard.app.data.models.ConsumerModels;
 import com.powerguard.app.data.models.User;
@@ -119,15 +120,13 @@ public final class FirestoreMapper {
 
     @NonNull
     public static User attachMetersToConsumerUser(@NonNull User user, @NonNull List<User.MeterSummary> meters) {
-        Map<String, Object> tree = GSON.fromJson(GSON.toJson(user), Map.class);
-        if (tree == null) {
-            return user;
-        }
-        Object cpObj = tree.get("consumerProfile");
-        Map<String, Object> cp = (cpObj instanceof Map) ? (Map<String, Object>) cpObj : new HashMap<>();
-        cp.put("meters", GSON.fromJson(GSON.toJson(meters), List.class));
-        tree.put("consumerProfile", cp);
-        return GSON.fromJson(GSON.toJsonTree(tree), User.class);
+        JsonObject tree = GSON.toJsonTree(user).getAsJsonObject();
+        JsonObject cp = tree.has("consumerProfile") && tree.get("consumerProfile").isJsonObject()
+                ? tree.getAsJsonObject("consumerProfile")
+                : new JsonObject();
+        cp.add("meters", GSON.toJsonTree(meters));
+        tree.add("consumerProfile", cp);
+        return GSON.fromJson(tree, User.class);
     }
 
     @NonNull

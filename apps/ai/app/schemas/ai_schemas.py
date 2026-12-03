@@ -6,10 +6,10 @@ class TheftRequest(BaseModel):
     voltage: float
     current: float
     power: float
-    energy: float
-    frequency: float
+    energy: float = 0.0
+    frequency: float = 50.0
     power_factor: float
-    timestamp: str
+    timestamp: Optional[str] = None
 
 class TheftResponse(BaseModel):
     meter_id: str

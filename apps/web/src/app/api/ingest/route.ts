@@ -63,7 +63,14 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parseResult.data;
-    const readingTimestamp = data.timestamp ? new Date(data.timestamp).toISOString() : new Date().toISOString();
+    const parsedTime = data.timestamp ? new Date(data.timestamp) : new Date();
+    if (Number.isNaN(parsedTime.getTime())) {
+      return NextResponse.json(
+        { error: 'Malformed timestamp', validationErrors: { timestamp: ['Invalid ISO timestamp'] } },
+        { status: 400 }
+      );
+    }
+    const readingTimestamp = parsedTime.toISOString();
 
     const readingRecord: FirestoreReading = {
       meterId: data.meterId,

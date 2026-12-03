@@ -4,7 +4,7 @@ from sklearn.ensemble import IsolationForest
 import joblib
 import os
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
 MODEL_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'trained_models'))
 os.makedirs(MODEL_DIR, exist_ok=True)
@@ -72,15 +72,39 @@ class TheftModelSuite:
         joblib.dump(self.scaler, scaler_path)
 
         self.metadata = {
+            "model_name": "PowerGuard_IsolationForest_AnomalyDetector",
             "model_version": self.version,
+            "algorithm": "Isolation Forest (Unsupervised)",
+            "features": feature_cols,
+            "feature_count": len(feature_cols),
             "threshold": threshold,
+            "contamination": 0.03,
+            "n_estimators": 100,
+            "trained_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "scaler": {
+                "type": "StandardScaler",
                 "means": [float(m) for m in self.scaler.mean_],
                 "scales": [float(s) for s in self.scaler.scale_]
-            }
+            },
+            "validation_bounds": (self.metadata or {}).get("validation_bounds", {
+                "voltage": {"min": 150.0, "max": 300.0, "unit": "V"},
+                "current": {"min": 0.0, "max": 120.0, "unit": "A"},
+                "power": {"min": 0.0, "max": 35000.0, "unit": "W"},
+                "power_factor": {"min": 0.0, "max": 1.0, "unit": "dimensionless"},
+                "frequency": {"min": 45.0, "max": 65.0, "unit": "Hz"}
+            })
         }
         with open(meta_path, 'w') as f:
             json.dump(self.metadata, f, indent=2)
+
+    @staticmethod
+    def _parse_timestamp(raw_ts):
+        if isinstance(raw_ts, str) and raw_ts.strip():
+            try:
+                return datetime.fromisoformat(raw_ts.strip().replace("Z", "+00:00"))
+            except ValueError:
+                pass
+        return datetime.now(timezone.utc)
 
     def predict(self, data: dict):
         voltage = float(data.get('voltage', 230.0))
@@ -90,8 +114,8 @@ class TheftModelSuite:
         frequency = float(data.get('frequency', 50.0))
         apparent_power = (voltage * current) / 1000.0
 
-        now = datetime.utcnow()
-        hour = now.hour + now.minute / 60.0
+        reading_dt = self._parse_timestamp(data.get('timestamp'))
+        hour = reading_dt.hour + reading_dt.minute / 60.0
         hour_sin = np.sin(2 * np.pi * hour / 24.0)
         hour_cos = np.cos(2 * np.pi * hour / 24.0)
 

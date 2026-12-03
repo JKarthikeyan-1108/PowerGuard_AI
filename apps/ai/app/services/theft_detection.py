@@ -15,7 +15,11 @@ def detect_theft(readings: list[float], historical_avg: float = 0, meter_type: s
     3. Random Forest classification
     4. Combined risk assessment
     """
-    readings_arr = np.array(readings)
+    if not readings:
+        raise ValueError("readings must contain at least one numeric measurement")
+    readings_arr = np.array(readings, dtype=float)
+    if not np.all(np.isfinite(readings_arr)):
+        raise ValueError("readings must contain only finite numeric values")
 
     # ── Feature Engineering ───────────────────────
     mean_consumption = float(np.mean(readings_arr))

@@ -1,6 +1,6 @@
 """Theft Detection API routes."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from app.schemas.models import TheftDetectionRequest, TheftDetectionResponse, LSTMDetectionRequest
 from app.services.theft_detection import detect_theft
 from app.services.model_manager import model_manager
@@ -11,11 +11,14 @@ router = APIRouter()
 @router.post("/detect-theft", response_model=TheftDetectionResponse)
 async def detect_theft_endpoint(request: TheftDetectionRequest):
     """Run hybrid theft detection pipeline on meter readings."""
-    result = detect_theft(
-        readings=request.readings,
-        historical_avg=request.historical_avg,
-        meter_type=request.meter_type,
-    )
+    try:
+        result = detect_theft(
+            readings=request.readings,
+            historical_avg=request.historical_avg,
+            meter_type=request.meter_type,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     return TheftDetectionResponse(meter_id=request.meter_id, **result)
 
 
@@ -24,11 +27,14 @@ async def detect_theft_batch(requests: list[TheftDetectionRequest]):
     """Batch theft detection for multiple meters."""
     results = []
     for req in requests:
-        result = detect_theft(
-            readings=req.readings,
-            historical_avg=req.historical_avg,
-            meter_type=req.meter_type,
-        )
+        try:
+            result = detect_theft(
+                readings=req.readings,
+                historical_avg=req.historical_avg,
+                meter_type=req.meter_type,
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=f"{req.meter_id}: {e}")
         results.append({"meter_id": req.meter_id, **result})
     return {"success": True, "data": results}
 

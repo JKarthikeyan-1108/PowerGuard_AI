@@ -36,12 +36,12 @@
       0.7071067811865476
     ]
   },
-  "threshold": 0.011934514003805529,
+  "threshold": 0.010925191421920956,
   "contamination": 0.03,
-  "n_estimators": 150,
+  "n_estimators": 200,
   "training_samples": 12000,
   "test_samples": 3000,
-  "trained_at": "2026-10-13T12:52:27.253788Z",
+  "trained_at": "2026-12-03T20:23:01.848973Z",
   "validation_bounds": {
     "voltage": {
       "min": 150.0,

@@ -126,3 +126,20 @@ def test_model_inventory(client):
     data = response.json()
     assert "models" in data
     assert len(data["models"]) >= 4
+
+
+def test_predict_optional_fields_and_empty_detect_guard(client):
+    payload = {
+        "meter_id": "MTR-WEB-SYNC",
+        "voltage": 230.0,
+        "current": 9.0,
+        "power": 2070.0,
+        "power_factor": 0.95,
+    }
+    response = client.post("/api/ai/predict", json=payload)
+    assert response.status_code == 200
+    assert response.json()["is_anomaly"] is False
+
+    from app.services.theft_detection import detect_theft
+    with pytest.raises(ValueError):
+        detect_theft([])

@@ -11,7 +11,7 @@ import os
 import json
 import numpy as np
 import pandas as pd
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import roc_auc_score, precision_score, recall_score, f1_score
@@ -172,9 +172,9 @@ def train_pipeline(csv_path: str = None):
     # Primary Model: Isolation Forest
     # Contamination set to 3.0% expected anomaly rate
     contamination_rate = 0.03
-    print(f"[*] Fitting Isolation Forest (contamination={contamination_rate}, n_estimators=150)...")
+    print(f"[*] Fitting Isolation Forest (contamination={contamination_rate}, n_estimators=200)...")
     iso_forest = IsolationForest(
-        n_estimators=150,
+        n_estimators=200,
         contamination=contamination_rate,
         random_state=42,
         n_jobs=-1
@@ -187,29 +187,33 @@ def train_pipeline(csv_path: str = None):
     test_preds = (iso_forest.predict(X_test_scaled) == -1).astype(int)
     
     # Baseline Model: Multi-feature Statistical Z-Score Detector
-    # Flags any reading where absolute Z-score of (current or voltage or PF) > 3.0
+    # Flags any reading where absolute Z-score of (voltage, current, power, power_factor) > 2.8
     z_scores = np.abs(X_test_scaled[:, :4]) # voltage, current, power, power_factor
     baseline_preds = (np.max(z_scores, axis=1) > 2.8).astype(int)
     
-    # Evaluation Metrics against benchmark
+    # Evaluation Metrics against synthetic benchmark
     iso_auc = roc_auc_score(y_test_benchmark, -test_scores)
     baseline_auc = roc_auc_score(y_test_benchmark, np.max(z_scores, axis=1))
     
     iso_precision = precision_score(y_test_benchmark, test_preds, zero_division=0)
     iso_recall = recall_score(y_test_benchmark, test_preds, zero_division=0)
     iso_f1 = f1_score(y_test_benchmark, test_preds, zero_division=0)
-    
+
+    baseline_precision = precision_score(y_test_benchmark, baseline_preds, zero_division=0)
+    baseline_recall = recall_score(y_test_benchmark, baseline_preds, zero_division=0)
     baseline_f1 = f1_score(y_test_benchmark, baseline_preds, zero_division=0)
     
     print("\n" + "=" * 45)
     print("[EVALUATION] MODEL RESULTS vs BASELINE")
     print("=" * 45)
-    print(f"  * Isolation Forest ROC-AUC : {iso_auc:.4f}")
-    print(f"  * Baseline Z-Score ROC-AUC : {baseline_auc:.4f}")
-    print(f"  * Isolation Forest F1-Score: {iso_f1:.4f}")
-    print(f"  * Baseline Z-Score F1-Score: {baseline_f1:.4f}")
+    print(f"  * Isolation Forest ROC-AUC  : {iso_auc:.4f}")
+    print(f"  * Baseline Z-Score ROC-AUC  : {baseline_auc:.4f}")
+    print(f"  * Isolation Forest F1-Score : {iso_f1:.4f}")
+    print(f"  * Baseline Z-Score F1-Score : {baseline_f1:.4f}")
     print(f"  * Isolation Forest Precision: {iso_precision:.4f}")
     print(f"  * Isolation Forest Recall   : {iso_recall:.4f}")
+    print(f"  * Baseline Z-Score Precision: {baseline_precision:.4f}")
+    print(f"  * Baseline Z-Score Recall   : {baseline_recall:.4f}")
     print("=" * 45)
     
     # Threshold for anomaly risk scoring
@@ -241,10 +245,10 @@ def train_pipeline(csv_path: str = None):
         },
         "threshold": float(anomaly_threshold),
         "contamination": contamination_rate,
-        "n_estimators": 150,
+        "n_estimators": 200,
         "training_samples": len(train_df),
         "test_samples": len(test_df),
-        "trained_at": datetime.utcnow().isoformat() + "Z",
+        "trained_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "validation_bounds": {
             "voltage": {"min": 150.0, "max": 300.0, "unit": "V"},
             "current": {"min": 0.0, "max": 120.0, "unit": "A"},
@@ -269,9 +273,23 @@ def train_pipeline(csv_path: str = None):
         json.dump(model_metadata, f, indent=2)
     print(f"[+] Synced metadata to web: {web_meta_path}")
     
+    if iso_f1 > baseline_f1:
+        comparison = (
+            f"On this chronological synthetic UCI-calibrated validation split, Isolation Forest "
+            f"(F1={iso_f1:.4f}, ROC-AUC={iso_auc:.4f}) outperformed the univariate Z-Score baseline "
+            f"(F1={baseline_f1:.4f}, ROC-AUC={baseline_auc:.4f})."
+        )
+    else:
+        comparison = (
+            f"On extreme univariate synthetic outliers in this UCI-calibrated split, Z-Score thresholding "
+            f"achieved higher F1 ({baseline_f1:.4f}, ROC-AUC={baseline_auc:.4f}) than Isolation Forest "
+            f"(F1={iso_f1:.4f}, ROC-AUC={iso_auc:.4f}); Isolation Forest captures multivariate/temporal "
+            f"interactions without fixed per-feature cutoffs and remains subject to field-labeled validation."
+        )
+
     evaluation_report = {
-        "dataset_name": "UCI Individual Household Electric Power Consumption",
-        "dataset_provenance": "Kaggle uciml/electric-power-consumption",
+        "dataset_name": "UCI Individual Household Electric Power Consumption (Synthetic Calibrated Split)",
+        "dataset_provenance": "Kaggle uciml/electric-power-consumption (unlabeled; synthetic anomaly benchmark)",
         "evaluation_split": "Chronological 80/20 train-test split",
         "metrics": {
             "isolation_forest": {
@@ -282,7 +300,9 @@ def train_pipeline(csv_path: str = None):
             },
             "baseline_z_score": {
                 "roc_auc": round(float(baseline_auc), 4),
-                "f1_score": round(float(baseline_f1), 4)
+                "f1_score": round(float(baseline_f1), 4),
+                "precision": round(float(baseline_precision), 4),
+                "recall": round(float(baseline_recall), 4)
             }
         },
         "score_distribution": {
@@ -291,7 +311,7 @@ def train_pipeline(csv_path: str = None):
             "mean": round(float(np.mean(test_scores)), 4),
             "median": round(float(np.median(test_scores)), 4)
         },
-        "conclusion": "Isolation Forest outperformed baseline Z-score outlier detection by detecting multivariate correlations (e.g. low current paired with peak hour and shifted power factor), whereas single-feature thresholds missed subtle tampering signatures."
+        "conclusion": comparison
     }
     
     with open(report_path, "w") as f:

@@ -32,6 +32,12 @@ export async function POST(req: NextRequest) {
 
     const data = parseResult.data;
     const readingTime = data.timestamp ? new Date(data.timestamp) : new Date();
+    if (Number.isNaN(readingTime.getTime())) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: { timestamp: ['Invalid ISO timestamp'] } },
+        { status: 400 }
+      );
+    }
     const hour = readingTime.getUTCHours() + readingTime.getUTCMinutes() / 60.0;
 
     // Feature Engineering: exact order as training
@@ -70,8 +76,10 @@ export async function POST(req: NextRequest) {
             voltage: data.voltage,
             current: data.current,
             power: data.power,
+            energy: data.cumulativeEnergyKwh,
             power_factor: data.powerFactor,
             frequency: data.frequency,
+            timestamp: readingTime.toISOString(),
           }),
           signal: AbortSignal.timeout(3000),
         });
