@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { UserRole, FirestoreReading } from '../../lib/firestore-schema';
+import { stripUndefined } from '../../lib/firestore-service';
 
 describe('Firestore Security & Role-Based Access Contracts', () => {
   const evaluateMeterReadAccess = (userRole: UserRole, userUid: string, meterOwnerUid: string) => {
@@ -58,5 +59,23 @@ describe('Firestore Security & Role-Based Access Contracts', () => {
 
     // Out of bounds voltage
     expect(validateReading({ ...validReading, voltage: 480 })).toBe(false);
+  });
+
+  it('strips nested undefined fields before Firestore writes', () => {
+    const cleaned = stripUndefined({
+      id: 'pred_1',
+      meterId: 'MTR-001',
+      consumerId: undefined,
+      featuresUsed: {
+        voltage: 230,
+        note: undefined,
+      },
+      tags: ['sim', { nested: undefined, ok: true }],
+    });
+
+    expect('consumerId' in cleaned).toBe(false);
+    expect('note' in cleaned.featuresUsed).toBe(false);
+    expect(cleaned.featuresUsed.voltage).toBe(230);
+    expect(cleaned.tags).toEqual(['sim', { ok: true }]);
   });
 });

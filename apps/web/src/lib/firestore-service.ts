@@ -9,9 +9,25 @@ import type {
   FirestoreAlert,
   FirestorePrediction,
   FirestoreMeter,
-  FirestoreDeviceStatus,
-  FirestoreModelMetadata
+  FirestoreDeviceStatus
 } from './firestore-schema';
+
+/** Recursively removes undefined object properties before writing to Firestore. */
+export function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const cleaned: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        cleaned[k] = stripUndefined(v);
+      }
+    }
+    return cleaned as T;
+  }
+  return value;
+}
 
 // ── In-Memory Store for Standalone / Demo / Fallback Mode ────────
 const inMemoryStore = {
@@ -83,7 +99,7 @@ export async function saveReadingToFirestore(reading: FirestoreReading): Promise
 
   if (adminDb) {
     try {
-      await adminDb.collection('readings').doc(readingId).set(readingWithId);
+      await adminDb.collection('readings').doc(readingId).set(stripUndefined(readingWithId));
       
       // Update meter record
       await adminDb.collection('meters').doc(reading.meterId).set({
@@ -141,7 +157,7 @@ export async function getReadingsFromFirestore(
 
   if (adminDb) {
     try {
-      let query = adminDb.collection('readings')
+      const query = adminDb.collection('readings')
         .where('meterId', '==', meterId)
         .orderBy('timestamp', 'desc')
         .limit(maxLimit);
@@ -172,7 +188,7 @@ export async function savePredictionToFirestore(prediction: FirestorePrediction)
 
   if (adminDb) {
     try {
-      await adminDb.collection('predictions').doc(predId).set({ ...prediction, id: predId });
+      await adminDb.collection('predictions').doc(predId).set(stripUndefined({ ...prediction, id: predId }));
       return { success: true };
     } catch (err) {
       console.warn('[Firestore] Prediction write error:', err);
@@ -189,7 +205,7 @@ export async function saveAlertToFirestore(alert: FirestoreAlert): Promise<{ suc
 
   if (adminDb) {
     try {
-      await adminDb.collection('alerts').doc(alert.id).set(alert);
+      await adminDb.collection('alerts').doc(alert.id).set(stripUndefined(alert));
       return { success: true };
     } catch (err) {
       console.warn('[Firestore] Alert write error:', err);

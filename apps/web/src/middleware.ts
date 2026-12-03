@@ -26,6 +26,7 @@ const ROLE_HIERARCHY: Record<string, number> = {
 
 // Route prefixes and the minimum role level required
 const PROTECTED_ROUTE_LEVELS: { prefix: string; minLevel: number }[] = [
+  { prefix: '/super-admin', minLevel: 4 },    // Super Admin only
   { prefix: '/admin', minLevel: 3 },          // Admin only
   { prefix: '/utility', minLevel: 2 },         // Utility + Admin
   { prefix: '/consumer', minLevel: 1 },        // Consumer + Utility + Admin

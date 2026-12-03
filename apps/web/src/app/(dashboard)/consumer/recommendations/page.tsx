@@ -120,7 +120,7 @@ export default function RecommendationsPage() {
                   
                   <div className="mt-6 flex items-center gap-3">
                     <Button variant="default" size="sm" className="gap-2">
-                      <CheckCircle2 className="h-4 w-4" /> I'll do this
+                      <CheckCircle2 className="h-4 w-4" /> I&apos;ll do this
                     </Button>
                     <Button variant="ghost" size="sm">Dismiss</Button>
                   </div>

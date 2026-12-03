@@ -70,7 +70,7 @@ export default function RegisterMeterPage() {
             Scanner
           </CardTitle>
           <CardDescription>
-            Point your device camera at the meter's QR label.
+            Point your device camera at the meter&apos;s QR label.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center">

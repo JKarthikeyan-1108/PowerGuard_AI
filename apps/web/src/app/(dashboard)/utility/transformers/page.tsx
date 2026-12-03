@@ -23,7 +23,7 @@ export default function UtilityTransformersPage() {
     const interval = setInterval(() => {
       setTransformers(prev => prev.map(t => {
         const change = (Math.random() * 20) - 10;
-        let newLoad = Math.max(0, Math.min(t.capacity, t.currentLoad + change));
+        const newLoad = Math.max(0, Math.min(t.capacity, t.currentLoad + change));
         
         let newStatus = 'NORMAL';
         const percent = newLoad / t.capacity;

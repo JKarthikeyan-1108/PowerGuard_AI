@@ -44,13 +44,22 @@ export default function RiskMap() {
 
   useEffect(() => {
     setMounted(true);
-    // Fix for Leaflet default icons in Next.js
-    const L = require('leaflet');
-    delete L.Icon.Default.prototype._getIconUrl;
-    L.Icon.Default.mergeOptions({
-      iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png').default,
-      iconUrl: require('leaflet/dist/images/marker-icon.png').default,
-      shadowUrl: require('leaflet/dist/images/marker-shadow.png').default,
+    // Fix for Leaflet default icons in Next.js without CommonJS require()
+    void Promise.all([
+      import('leaflet'),
+      import('leaflet/dist/images/marker-icon-2x.png'),
+      import('leaflet/dist/images/marker-icon.png'),
+      import('leaflet/dist/images/marker-shadow.png'),
+    ]).then(([LMod, icon2x, icon1x, shadow]) => {
+      const L = LMod.default;
+      const toUrl = (mod: { default: string | { src: string } }) =>
+        typeof mod.default === 'string' ? mod.default : mod.default.src;
+      delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
+      L.Icon.Default.mergeOptions({
+        iconRetinaUrl: toUrl(icon2x),
+        iconUrl: toUrl(icon1x),
+        shadowUrl: toUrl(shadow),
+      });
     });
   }, []);
 

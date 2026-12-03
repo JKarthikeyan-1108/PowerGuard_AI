@@ -53,10 +53,17 @@ export function getAdminInstances(): {
           privateKey,
         }),
       });
-    } else {
+    } else if (
+      process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+      process.env.FIRESTORE_EMULATOR_HOST ||
+      process.env.K_SERVICE ||
+      process.env.FUNCTION_TARGET
+    ) {
       adminApp = initializeApp({
         projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'powerguard-ai',
       });
+    } else {
+      return { adminApp: null, adminDb: null, adminAuth: null };
     }
 
     adminDb = getFirestore(adminApp);
