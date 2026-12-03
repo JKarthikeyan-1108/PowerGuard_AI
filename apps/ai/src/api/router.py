@@ -131,14 +131,27 @@ async def predict_cluster_raw(req: RawClusteringRequest):
 async def train_theft():
     import pandas as pd
     import numpy as np
-    # Generate dummy data to allow training without DB
+    rng = np.random.default_rng(42)
+    n_norm, n_anom = 950, 50
+    v_norm = rng.normal(230.0, 4.0, n_norm)
+    i_norm = rng.normal(10.0, 2.5, n_norm)
+    pf_norm = np.clip(rng.normal(0.94, 0.03, n_norm), 0.75, 0.99)
+    f_norm = rng.normal(50.0, 0.08, n_norm)
+    p_norm = (v_norm * i_norm * pf_norm) / 1000.0
+
+    v_anom = np.concatenate([rng.normal(230.0, 3.0, 25), rng.uniform(190.0, 205.0, 25)])
+    i_anom = np.concatenate([rng.uniform(0.03, 0.20, 25), rng.uniform(38.0, 65.0, 25)])
+    pf_anom = np.concatenate([rng.uniform(0.30, 0.55, 25), rng.uniform(0.45, 0.75, 25)])
+    f_anom = rng.normal(50.0, 0.25, n_anom)
+    p_anom = (v_anom * i_anom * pf_anom) / 1000.0
+
     df = pd.DataFrame({
-        'voltage': np.random.normal(230, 5, 1000),
-        'current': np.random.normal(10, 2, 1000),
-        'power_factor': np.random.normal(0.95, 0.02, 1000),
-        'frequency': np.random.normal(50, 0.1, 1000),
-        'value': np.random.normal(2.0, 0.5, 1000),
-        'is_theft': np.random.choice([0, 1], p=[0.95, 0.05], size=1000)
+        'voltage': np.concatenate([v_norm, v_anom]),
+        'current': np.concatenate([i_norm, i_anom]),
+        'power_factor': np.concatenate([pf_norm, pf_anom]),
+        'frequency': np.concatenate([f_norm, f_anom]),
+        'value': np.concatenate([p_norm, p_anom]),
+        'is_theft': np.concatenate([np.zeros(n_norm, dtype=int), np.ones(n_anom, dtype=int)])
     })
     theft_model.train(df)
     return {"success": True, "message": "Theft model trained successfully"}

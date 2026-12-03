@@ -5,9 +5,17 @@ import pandas as pd
 from sklearn.preprocessing import MinMaxScaler
 import os
 import joblib
-from statsmodels.tsa.arima.model import ARIMA
-from prophet import Prophet
 import warnings
+
+try:
+    from statsmodels.tsa.arima.model import ARIMA
+except ImportError:
+    ARIMA = None
+
+try:
+    from prophet import Prophet
+except ImportError:
+    Prophet = None
 
 MODEL_DIR = os.path.join(os.path.dirname(__file__), 'saved_models')
 os.makedirs(MODEL_DIR, exist_ok=True)
@@ -95,31 +103,33 @@ class DemandForecastModel:
                 
                 y_pred = self.lstm_model(seq)
                 
-                single_loss = loss_function(y_pred, labels.unsqueeze(0))
+                single_loss = loss_function(y_pred, labels.view_as(y_pred))
                 single_loss.backward()
                 optimizer.step()
 
         # Train ARIMA
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                self.arima_model = ARIMA(data, order=(5,1,0)).fit()
-        except Exception:
-            pass
+        if ARIMA is not None:
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    self.arima_model = ARIMA(data, order=(5, 1, 0)).fit()
+            except Exception:
+                pass
             
         # Train Prophet
-        try:
-            df_prophet = pd.DataFrame()
-            if 'timestamp' in df.columns:
-                df_prophet['ds'] = df['timestamp']
-            else:
-                df_prophet['ds'] = pd.date_range(start='1/1/2026', periods=len(df), freq='h')
-            df_prophet['y'] = data
-            
-            self.prophet_model = Prophet(daily_seasonality=True)
-            self.prophet_model.fit(df_prophet[['ds', 'y']])
-        except Exception:
-            pass
+        if Prophet is not None:
+            try:
+                df_prophet = pd.DataFrame()
+                if 'timestamp' in df.columns:
+                    df_prophet['ds'] = df['timestamp']
+                else:
+                    df_prophet['ds'] = pd.date_range(start='1/1/2026', periods=len(df), freq='h')
+                df_prophet['y'] = data
+                
+                self.prophet_model = Prophet(daily_seasonality=True)
+                self.prophet_model.fit(df_prophet[['ds', 'y']])
+            except Exception:
+                pass
 
         paths = self._get_model_paths()
         torch.save(self.lstm_model.state_dict(), paths['lstm'])
@@ -154,7 +164,7 @@ class DemandForecastModel:
         predicted_demand_arima = predicted_demand_lstm
         if self.arima_model:
             try:
-                predicted_demand_arima = float(self.arima_model.forecast(steps=1).iloc[0])
+                predicted_demand_arima = float(np.asarray(self.arima_model.forecast(steps=1)).ravel()[0])
             except Exception:
                 pass
                 
