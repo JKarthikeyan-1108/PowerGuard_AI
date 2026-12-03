@@ -44,7 +44,7 @@ class ConsumerClusteringModel:
 
     def train(self, df: pd.DataFrame):
         features = ['avg_daily_usage', 'peak_ratio', 'night_ratio']
-        X = df[features]
+        X = df[features].values
 
         self.scaler = StandardScaler()
         X_scaled = self.scaler.fit_transform(X)

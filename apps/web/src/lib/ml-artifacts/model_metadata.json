@@ -41,7 +41,7 @@
   "n_estimators": 200,
   "training_samples": 12000,
   "test_samples": 3000,
-  "trained_at": "2026-12-03T20:23:01.848973Z",
+  "trained_at": "2026-12-03T21:23:38.362472Z",
   "validation_bounds": {
     "voltage": {
       "min": 150.0,

@@ -56,9 +56,9 @@ class BillPredictionModel:
 
     def train(self, df: pd.DataFrame):
         features = ['usage_m1', 'usage_m2', 'usage_m3', 'tariff_rate', 'avg_temp']
-        X = df[features]
+        X = df[features].values
         # Targets: current_bill, next_month_bill, next_quarter_bill, annual_cost
-        y = df[['current_bill', 'next_month', 'next_quarter', 'annual_cost']]
+        y = df[['current_bill', 'next_month', 'next_quarter', 'annual_cost']].values
 
         self.scaler = StandardScaler()
         X_scaled = self.scaler.fit_transform(X)
@@ -75,7 +75,7 @@ class BillPredictionModel:
         if not self.model:
             raise ValueError("Model not loaded.")
         
-        hist = data['historical_usage']
+        hist = list(data['historical_usage'])
         # Pad or truncate historical to 3 months
         while len(hist) < 3:
             hist.insert(0, np.mean(hist) if hist else 100.0)
