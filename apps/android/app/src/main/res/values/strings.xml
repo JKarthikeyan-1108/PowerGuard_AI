@@ -108,6 +108,7 @@
     <string name="consumer_efficiency_title">Energy Efficiency Score</string>
     <string name="consumer_efficiency_score_fmt">%1$d / 100</string>
     <string name="consumer_efficiency_hint_active">Derived from real meter power factor and anomaly history.</string>
+    <string name="consumer_efficiency_hint_simulated">Derived from simulated preview telemetry and anomaly history.</string>
     <string name="consumer_efficiency_hint_awaiting">Awaiting meter telemetry to score power efficiency.</string>
     <string name="consumer_bill_prediction_title">Estimated Next Bill</string>
     <string name="consumer_avg_daily_fmt">%1$s kWh / day</string>
@@ -127,7 +128,7 @@
     <string name="consumer_ai_recs_title">AI Energy Recommendations</string>
     <string name="consumer_alerts_title">Anomaly &amp; Grid Alerts</string>
     <string name="consumer_copilot_title">Ask PowerGuard AI Copilot</string>
-    <string name="consumer_copilot_hint">Ask about your bill, peak usage, or savings…</string>
+    <string name="consumer_copilot_hint">Ask about bills, peak usage, or anomalies…</string>
     <string name="consumer_copilot_ask">Ask AI</string>
     <string name="consumer_billing_title">Current Billing Summary</string>
     <string name="consumer_billing_chart_title">Bill History vs AI Prediction</string>

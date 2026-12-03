@@ -28,7 +28,9 @@ public final class ChartStyleHelper {
         chart.setScaleEnabled(false);
         chart.setPinchZoom(false);
         chart.setDrawGridBackground(false);
+        chart.setExtraBottomOffset(8f);
         chart.getLegend().setTextColor(textSecondary);
+        chart.getLegend().setYOffset(6f);
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
@@ -49,7 +51,9 @@ public final class ChartStyleHelper {
         chart.getDescription().setEnabled(false);
         chart.setDrawGridBackground(false);
         chart.setFitBars(true);
+        chart.setExtraBottomOffset(8f);
         chart.getLegend().setTextColor(textSecondary);
+        chart.getLegend().setYOffset(6f);
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);

@@ -13,6 +13,7 @@ import androidx.navigation.Navigation;
 
 import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.R;
+import com.powerguard.app.data.demo.DemoDataProvider;
 import com.powerguard.app.data.local.MeterCacheEntity;
 import com.powerguard.app.data.models.ConsumerModels;
 import com.powerguard.app.data.models.Resource;
@@ -183,7 +184,11 @@ public class ConsumerOverviewFragment extends Fragment {
                         payload.efficiencyScore
                 ));
                 binding.progressEfficiency.setProgressCompat(payload.efficiencyScore, true);
-                binding.tvEfficiencyHint.setText(R.string.consumer_efficiency_hint_active);
+                binding.tvEfficiencyHint.setText(
+                        (payload.isSimulated || DemoDataProvider.isDemoMode())
+                                ? R.string.consumer_efficiency_hint_simulated
+                                : R.string.consumer_efficiency_hint_active
+                );
             } else {
                 binding.tvEfficiencyScore.setText(R.string.dash_placeholder);
                 binding.progressEfficiency.setProgressCompat(0, false);

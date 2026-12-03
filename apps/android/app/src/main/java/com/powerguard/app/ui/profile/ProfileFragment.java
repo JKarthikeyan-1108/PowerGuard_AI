@@ -58,6 +58,10 @@ public class ProfileFragment extends Fragment {
         binding.tvProfileName.setText(session.getUserName() != null ? session.getUserName() : "PowerGuard User");
         binding.tvProfileEmail.setText(session.getUserEmail() != null ? session.getUserEmail() : "");
         binding.tvProfileMeta.setText(session.getUserRole().name());
+        if (session.isDemoMode()) {
+            binding.cardSecurity.setVisibility(View.GONE);
+            binding.btnDeleteAccount.setVisibility(View.GONE);
+        }
 
         setupThemeSelector();
         setupPreferenceListeners();
