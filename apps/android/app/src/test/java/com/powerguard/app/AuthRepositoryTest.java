@@ -27,6 +27,7 @@ import org.junit.Test;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -141,15 +142,15 @@ public class AuthRepositoryTest {
     }
 
     private <T> Resource<T> awaitTerminal(LiveData<Resource<T>> liveData) throws InterruptedException {
-        final Resource<T>[] holder = new Resource[1];
+        AtomicReference<Resource<T>> holder = new AtomicReference<>();
         CountDownLatch latch = new CountDownLatch(1);
         liveData.observeForever(res -> {
             if (res != null && res.status != Resource.Status.LOADING) {
-                holder[0] = res;
+                holder.set(res);
                 latch.countDown();
             }
         });
         latch.await(3, TimeUnit.SECONDS);
-        return holder[0];
+        return holder.get();
     }
 }

@@ -108,22 +108,31 @@ public class UtilityAlertsFragment extends Fragment {
         });
 
         viewModel.getAlertActionState().observe(getViewLifecycleOwner(), res -> {
-            if (res != null && res.status == Resource.Status.SUCCESS) {
+            if (res == null || res.status == Resource.Status.LOADING) return;
+            if (res.status == Resource.Status.SUCCESS) {
                 Toast.makeText(requireContext(), "Alert status updated", Toast.LENGTH_SHORT).show();
                 viewModel.loadAlerts();
-            } else if (res != null && res.status == Resource.Status.ERROR) {
+            } else if (res.status == Resource.Status.ERROR) {
                 Toast.makeText(requireContext(), res.message, Toast.LENGTH_SHORT).show();
             }
+            viewModel.consumeAlertAction();
         });
 
         viewModel.getIncidentActionState().observe(getViewLifecycleOwner(), res -> {
-            if (res != null && res.status == Resource.Status.SUCCESS) {
+            if (res == null || res.status == Resource.Status.LOADING) return;
+            if (res.status == Resource.Status.SUCCESS) {
                 Toast.makeText(requireContext(), "Field incident created", Toast.LENGTH_SHORT).show();
+            } else if (res.status == Resource.Status.ERROR) {
+                Toast.makeText(requireContext(), res.message, Toast.LENGTH_SHORT).show();
             }
+            viewModel.consumeIncidentAction();
         });
 
         SocketManager.getInstance().getLiveAlert().observe(getViewLifecycleOwner(), incoming -> {
             if (incoming == null) return;
+            for (ConsumerModels.AlertItem existing : allAlerts) {
+                if (incoming.id != null && incoming.id.equals(existing.id)) return;
+            }
             allAlerts.add(0, incoming);
             binding.utilityAlertsStateView.showContent();
             applyFilter();

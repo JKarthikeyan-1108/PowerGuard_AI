@@ -1,5 +1,6 @@
 package com.powerguard.app.data.firebase;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
@@ -59,6 +60,7 @@ public final class FirebaseClientProvider {
      * Resolves Web OAuth Client ID from BuildConfig first, falling back to google-services.json's
      * generated default_web_client_id string resource when present.
      */
+    @SuppressLint("DiscouragedApi") // R.string.default_web_client_id only exists when google-services.json is configured
     @NonNull
     public static String resolveWebClientId(@NonNull Context context, @Nullable String buildConfigClientId) {
         if (buildConfigClientId != null && !buildConfigClientId.trim().isEmpty()) {

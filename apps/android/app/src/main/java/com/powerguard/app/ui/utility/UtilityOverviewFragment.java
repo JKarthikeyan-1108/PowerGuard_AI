@@ -148,6 +148,7 @@ public class UtilityOverviewFragment extends Fragment {
                     .setMessage(msg)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
+            viewModel.consumeConsumerDetail();
         });
 
         viewModel.getSelectedMeterReadingsState().observe(getViewLifecycleOwner(), res -> {
@@ -174,6 +175,7 @@ public class UtilityOverviewFragment extends Fragment {
                     .setMessage(message)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
+            viewModel.consumeMeterReadings();
         });
 
         viewModel.getCsvExportState().observe(getViewLifecycleOwner(), res -> {
@@ -187,6 +189,7 @@ public class UtilityOverviewFragment extends Fragment {
             } else if (res.status == Resource.Status.ERROR) {
                 Toast.makeText(requireContext(), res.message, Toast.LENGTH_SHORT).show();
             }
+            viewModel.consumeCsvExport();
         });
     }
 

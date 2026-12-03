@@ -414,6 +414,7 @@ public final class DemoDataProvider {
         h.ai = new AdminModels.AiMetrics();
         h.ai.status = "READY (SIMULATED)";
         h.ai.latencyMs = 18.4;
+        h.ai.avgInferenceTimeMs = 18.4;
         h.ai.modelsLoaded = 1;
         h.ai.totalPredictions = 1280;
         AdminModels.AiModelInfo m = new AdminModels.AiModelInfo();

@@ -122,6 +122,7 @@ public class AdminUsersFragment extends Fragment {
             } else if (res.status == Resource.Status.ERROR) {
                 Toast.makeText(requireContext(), res.message, Toast.LENGTH_SHORT).show();
             }
+            viewModel.consumeUserAction();
         });
     }
 

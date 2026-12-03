@@ -99,6 +99,11 @@ public class AdminViewModel extends ViewModel {
         rebind(settingsState, repository.getSystemSettings());
     }
 
+    public void consumeUserAction() { userActionState.setValue(null); }
+    public void consumeDeviceAction() { deviceActionState.setValue(null); }
+    public void consumeMeterStatusAction() { meterStatusActionState.setValue(null); }
+    public void consumeDeviceLogs() { deviceLogsState.setValue(null); }
+
     private <T> void rebind(@NonNull MediatorLiveData<T> target, @Nullable LiveData<T> source) {
         if (source == null) return;
         target.addSource(source, val -> {

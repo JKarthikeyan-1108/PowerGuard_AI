@@ -32,6 +32,7 @@ import com.powerguard.app.data.models.User;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -57,7 +58,7 @@ public class FirebaseAuthDataSource {
             return result;
         }
         result.setValue(Resource.loading(null));
-        auth.signInWithEmailAndPassword(email.trim().toLowerCase(), password)
+        auth.signInWithEmailAndPassword(email.trim().toLowerCase(Locale.ROOT), password)
                 .addOnSuccessListener(authResult -> syncUserAndEmit(authResult.getUser(), null, result))
                 .addOnFailureListener(e -> result.postValue(Resource.error(mapAuthError(e), null)));
         return result;
@@ -71,7 +72,7 @@ public class FirebaseAuthDataSource {
             return result;
         }
         result.setValue(Resource.loading(null));
-        auth.createUserWithEmailAndPassword(req.email.trim().toLowerCase(), req.password)
+        auth.createUserWithEmailAndPassword(req.email.trim().toLowerCase(Locale.ROOT), req.password)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser fbUser = authResult.getUser();
                     if (fbUser == null) {
@@ -191,7 +192,7 @@ public class FirebaseAuthDataSource {
             return result;
         }
         result.setValue(Resource.loading(null));
-        auth.sendPasswordResetEmail(email.trim().toLowerCase())
+        auth.sendPasswordResetEmail(email.trim().toLowerCase(Locale.ROOT))
                 .addOnSuccessListener(unused -> result.postValue(Resource.success(
                         "Password reset email sent to " + email.trim() + ". Check your inbox.")))
                 .addOnFailureListener(e -> result.postValue(Resource.error(mapAuthError(e), null)));
@@ -373,7 +374,7 @@ public class FirebaseAuthDataSource {
     ) {
         Map<String, Object> profile = new HashMap<>();
         profile.put("id", fbUser.getUid());
-        profile.put("email", req != null ? req.email.trim().toLowerCase()
+        profile.put("email", req != null ? req.email.trim().toLowerCase(Locale.ROOT)
                 : (fbUser.getEmail() != null ? fbUser.getEmail() : ""));
 
         String firstName = "PowerGuard";

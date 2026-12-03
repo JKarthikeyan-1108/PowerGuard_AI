@@ -129,7 +129,7 @@ public class ConsumerOverviewFragment extends Fragment {
                     MotionUtils.pulseAttention(binding.cardActiveAlerts);
                 }
                 binding.tvAlertSummaryNote.setText(o.activeAlerts > 0
-                        ? getString(R.string.consumer_alerts_active_fmt, o.activeAlerts)
+                        ? getResources().getQuantityString(R.plurals.consumer_alerts_active, o.activeAlerts, o.activeAlerts)
                         : getString(R.string.consumer_alerts_none));
                 updateTimestamp();
             }

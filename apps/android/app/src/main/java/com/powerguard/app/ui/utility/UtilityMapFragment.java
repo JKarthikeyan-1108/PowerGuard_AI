@@ -161,6 +161,7 @@ public class UtilityMapFragment extends Fragment implements OnMapReadyCallback {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        googleMap = null;
         binding = null;
     }
 }

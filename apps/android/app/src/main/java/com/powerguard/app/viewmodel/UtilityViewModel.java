@@ -117,6 +117,12 @@ public class UtilityViewModel extends ViewModel {
         rebind(csvExportState, repository.exportAlertsCsv());
     }
 
+    public void consumeConsumerDetail() { consumerDetailState.setValue(null); }
+    public void consumeMeterReadings() { selectedMeterReadingsState.setValue(null); }
+    public void consumeAlertAction() { alertActionState.setValue(null); }
+    public void consumeIncidentAction() { incidentActionState.setValue(null); }
+    public void consumeCsvExport() { csvExportState.setValue(null); }
+
     private <T> void rebind(@NonNull MediatorLiveData<T> target, @NonNull LiveData<T> source) {
         target.addSource(source, val -> {
             target.setValue(val);

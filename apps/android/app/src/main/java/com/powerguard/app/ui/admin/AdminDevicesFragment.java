@@ -99,20 +99,24 @@ public class AdminDevicesFragment extends Fragment {
         });
 
         viewModel.getDeviceActionState().observe(getViewLifecycleOwner(), res -> {
-            if (res != null && res.status == Resource.Status.SUCCESS) {
+            if (res == null || res.status == Resource.Status.LOADING) return;
+            if (res.status == Resource.Status.SUCCESS) {
                 Toast.makeText(requireContext(), res.data, Toast.LENGTH_SHORT).show();
-            } else if (res != null && res.status == Resource.Status.ERROR) {
+            } else if (res.status == Resource.Status.ERROR) {
                 Toast.makeText(requireContext(), res.message, Toast.LENGTH_SHORT).show();
             }
+            viewModel.consumeDeviceAction();
         });
 
         viewModel.getMeterStatusActionState().observe(getViewLifecycleOwner(), res -> {
-            if (res != null && res.status == Resource.Status.SUCCESS) {
+            if (res == null || res.status == Resource.Status.LOADING) return;
+            if (res.status == Resource.Status.SUCCESS) {
                 Toast.makeText(requireContext(), "Meter status updated", Toast.LENGTH_SHORT).show();
                 viewModel.loadDevices();
-            } else if (res != null && res.status == Resource.Status.ERROR) {
+            } else if (res.status == Resource.Status.ERROR) {
                 Toast.makeText(requireContext(), res.message, Toast.LENGTH_SHORT).show();
             }
+            viewModel.consumeMeterStatusAction();
         });
 
         viewModel.getDeviceLogsState().observe(getViewLifecycleOwner(), res -> {
@@ -143,6 +147,7 @@ public class AdminDevicesFragment extends Fragment {
                     .setMessage(body)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
+            viewModel.consumeDeviceLogs();
         });
     }
 

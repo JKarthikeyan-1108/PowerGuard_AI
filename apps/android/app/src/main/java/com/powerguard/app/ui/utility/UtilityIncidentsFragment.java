@@ -87,11 +87,13 @@ public class UtilityIncidentsFragment extends Fragment {
         });
 
         viewModel.getIncidentActionState().observe(getViewLifecycleOwner(), res -> {
-            if (res != null && res.status == Resource.Status.SUCCESS) {
+            if (res == null || res.status == Resource.Status.LOADING) return;
+            if (res.status == Resource.Status.SUCCESS) {
                 viewModel.loadIncidents(selectedStatus);
-            } else if (res != null && res.status == Resource.Status.ERROR) {
+            } else if (res.status == Resource.Status.ERROR) {
                 Toast.makeText(requireContext(), res.message, Toast.LENGTH_SHORT).show();
             }
+            viewModel.consumeIncidentAction();
         });
     }
 
@@ -152,10 +154,10 @@ public class UtilityIncidentsFragment extends Fragment {
             }
         });
 
-        viewModel.getIncidentDetailState().observe(getViewLifecycleOwner(), res -> {
+        androidx.lifecycle.Observer<Resource<UtilityModels.IncidentItem>> detailObserver = res -> {
             if (res == null || res.status != Resource.Status.SUCCESS || res.data == null) return;
             UtilityModels.IncidentItem detail = res.data;
-            if (!detail.id.equals(initial.id)) return;
+            if (initial.id == null || !initial.id.equals(detail.id)) return;
             if (detail.comments != null && !detail.comments.isEmpty()) {
                 StringBuilder sb = new StringBuilder("Field Notes:\n");
                 for (UtilityModels.IncidentComment c : detail.comments) {
@@ -166,8 +168,10 @@ public class UtilityIncidentsFragment extends Fragment {
             } else {
                 dBinding.tvCommentsLog.setText(R.string.utility_no_field_notes);
             }
-        });
+        };
 
+        viewModel.getIncidentDetailState().observe(getViewLifecycleOwner(), detailObserver);
+        dialog.setOnDismissListener(d -> viewModel.getIncidentDetailState().removeObserver(detailObserver));
         dialog.show();
     }
 

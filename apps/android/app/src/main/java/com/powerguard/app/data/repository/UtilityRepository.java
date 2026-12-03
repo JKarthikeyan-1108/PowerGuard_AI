@@ -150,6 +150,9 @@ public class UtilityRepository {
     }
 
     public LiveData<Resource<UtilityModels.IncidentItem>> getIncidentById(@NonNull String id) {
+        if (DemoDataProvider.isDemoMode()) {
+            return DemoDataProvider.liveSuccess(DemoDataProvider.createIncidents().get(0));
+        }
         return enqueueIncidentEnvelope(apiService.getIncidentById(id));
     }
 

@@ -2,16 +2,20 @@ package com.powerguard.app;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.lifecycle.LiveData;
 
 import com.powerguard.app.data.api.PowerGuardApiService;
+import com.powerguard.app.data.demo.DemoDataProvider;
+import com.powerguard.app.data.models.AdminModels;
 import com.powerguard.app.data.models.ConsumerModels;
 import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.data.models.UtilityModels;
 import com.powerguard.app.data.repository.UtilityRepository;
+import com.powerguard.app.viewmodel.UtilityViewModel;
 
 import org.junit.After;
 import org.junit.Before;
@@ -21,6 +25,7 @@ import org.junit.Test;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -109,16 +114,35 @@ public class UtilityRepositoryTest {
         assertTrue(csv.data.contains("MTR-002"));
     }
 
+    @Test
+    public void utilityViewModelConsumesTransientEventsAndPopulatesDemoInferenceLatency() throws Exception {
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody("{\"success\":true,\"data\":{\"id\":\"alt1\",\"status\":\"RESOLVED\"}}"));
+
+        UtilityViewModel vm = new UtilityViewModel(repository);
+        vm.updateAlertStatus("alt1", "RESOLVED");
+        Resource<ConsumerModels.AlertItem> actionRes = awaitTerminal(vm.getAlertActionState());
+        assertNotNull(actionRes);
+        assertEquals(Resource.Status.SUCCESS, actionRes.status);
+
+        vm.consumeAlertAction();
+        assertNull(vm.getAlertActionState().getValue());
+
+        AdminModels.HealthDashboard demoHealth = DemoDataProvider.createHealthDashboard();
+        assertTrue(demoHealth.ai.avgInferenceTimeMs > 0);
+    }
+
     private <T> Resource<T> awaitTerminal(LiveData<Resource<T>> liveData) throws InterruptedException {
-        final Resource<T>[] holder = new Resource[1];
+        AtomicReference<Resource<T>> holder = new AtomicReference<>();
         CountDownLatch latch = new CountDownLatch(1);
         liveData.observeForever(res -> {
             if (res != null && res.status != Resource.Status.LOADING) {
-                holder[0] = res;
+                holder.set(res);
                 latch.countDown();
             }
         });
         latch.await(3, TimeUnit.SECONDS);
-        return holder[0];
+        return holder.get();
     }
 }
