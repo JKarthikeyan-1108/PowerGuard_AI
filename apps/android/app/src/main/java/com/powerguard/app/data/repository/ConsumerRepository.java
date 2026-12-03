@@ -8,6 +8,7 @@ import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.demo.DemoDataProvider;
 import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.firebase.FirebaseFirestoreDataSource;
 import com.powerguard.app.data.local.MeterCacheDao;
@@ -16,6 +17,7 @@ import com.powerguard.app.data.models.ApiResponse;
 import com.powerguard.app.data.models.ConsumerModels;
 import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.data.models.User;
+import com.powerguard.app.data.models.UserRole;
 
 import java.util.Collections;
 import java.util.List;
@@ -64,36 +66,43 @@ public class ConsumerRepository {
     }
 
     public LiveData<Resource<User>> getProfile() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createDemoUser(UserRole.CONSUMER));
         if (useFirebase) return firestoreDataSource.getProfile();
         return enqueueEnvelope(apiService.getProfile());
     }
 
     public LiveData<Resource<ConsumerModels.DashboardOverview>> getOverview() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createOverview());
         if (useFirebase) return firestoreDataSource.getOverview();
         return enqueueEnvelope(apiService.getAnalyticsOverview());
     }
 
     public LiveData<Resource<List<ConsumerModels.RealtimePowerPoint>>> getRealtimePower() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createRealtimePower());
         if (useFirebase) return firestoreDataSource.getRealtimePower();
         return enqueueList(apiService.getConsumerRealtimePower());
     }
 
     public LiveData<Resource<List<ConsumerModels.ConsumptionPoint>>> getConsumptionHistory() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createConsumptionHistory());
         if (useFirebase) return firestoreDataSource.getConsumptionHistory();
         return enqueueList(apiService.getConsumerConsumption());
     }
 
     public LiveData<Resource<List<ConsumerModels.BillChartPoint>>> getBillChartHistory() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createBillChart());
         if (useFirebase) return firestoreDataSource.getBillChartHistory();
         return enqueueList(apiService.getConsumerBillHistoryChart());
     }
 
     public LiveData<Resource<ConsumerModels.RecommendationsPayload>> getRecommendations() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createRecommendations());
         if (useFirebase) return firestoreDataSource.getRecommendations();
         return enqueueEnvelope(apiService.getConsumerRecommendations());
     }
 
     public LiveData<Resource<List<ConsumerModels.MeterReading>>> getMeterReadings(@NonNull String meterId, int days) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createMeterReadings(meterId));
         if (useFirebase) {
             return firestoreDataSource.getMeterReadings(meterId, (id, latest) -> cacheLatestReading(id, latest));
         }
@@ -133,21 +142,25 @@ public class ConsumerRepository {
     }
 
     public LiveData<Resource<List<ConsumerModels.AlertItem>>> getAlerts() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createAlerts());
         if (useFirebase) return firestoreDataSource.getAlerts();
         return enqueueList(apiService.getAlerts());
     }
 
     public LiveData<Resource<List<ConsumerModels.BillItem>>> getConsumerBills(@NonNull String consumerId) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createBills());
         if (useFirebase) return firestoreDataSource.getConsumerBills();
         return enqueueList(apiService.getConsumerBills(consumerId));
     }
 
     public LiveData<Resource<List<ConsumerModels.TariffPlan>>> getTariffPlans() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createTariffs());
         if (useFirebase) return firestoreDataSource.getTariffPlans();
         return enqueueList(apiService.getTariffPlans());
     }
 
     public LiveData<Resource<ConsumerModels.CopilotChatResponse>> askCopilot(@NonNull String message) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createCopilotReply(message));
         if (useFirebase) return firestoreDataSource.askCopilot(message);
         return enqueueEnvelope(apiService.chatWithCopilot(new ConsumerModels.CopilotChatRequest(message)));
     }

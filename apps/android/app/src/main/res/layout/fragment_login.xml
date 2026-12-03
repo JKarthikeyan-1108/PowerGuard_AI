@@ -117,6 +117,14 @@
             android:text="@string/auth_phone_otp" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDemoPreview"
+            style="@style/Widget.PowerGuard.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pg_space_xs"
+            android:text="@string/auth_demo_preview" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGoRegister"
             style="@style/Widget.PowerGuard.Button.Ghost"
             android:layout_width="match_parent"

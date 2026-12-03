@@ -24,10 +24,12 @@ import androidx.navigation.Navigation;
 
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.powerguard.app.BuildConfig;
 import com.powerguard.app.R;
 import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.models.Resource;
+import com.powerguard.app.data.models.UserRole;
 import com.powerguard.app.databinding.FragmentLoginBinding;
 import com.powerguard.app.navigation.RoleNavigator;
 import com.powerguard.app.utils.ValidationUtils;
@@ -82,6 +84,7 @@ public class LoginFragment extends Fragment {
         binding.btnGoogleSignIn.setOnClickListener(v -> launchGoogleSignIn());
         binding.btnPhoneOtp.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_login_to_phoneOtp));
+        binding.btnDemoPreview.setOnClickListener(v -> showDemoRolePicker());
         binding.btnForgotPassword.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_login_to_forgotPassword));
         binding.btnGoRegister.setOnClickListener(v ->
@@ -166,11 +169,30 @@ public class LoginFragment extends Fragment {
         );
     }
 
+    private void showDemoRolePicker() {
+        String[] labels = {
+                getString(R.string.auth_demo_role_consumer),
+                getString(R.string.auth_demo_role_officer),
+                getString(R.string.auth_demo_role_admin)
+        };
+        UserRole[] roles = {
+                UserRole.CONSUMER,
+                UserRole.UTILITY_OFFICER,
+                UserRole.ADMIN
+        };
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.auth_demo_picker_title)
+                .setItems(labels, (dialog, which) -> viewModel.startDemoSession(roles[which]))
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
     private void setLoading(boolean loading) {
         binding.progressAuth.setVisibility(loading ? View.VISIBLE : View.GONE);
         binding.btnSignIn.setEnabled(!loading);
         binding.btnGoogleSignIn.setEnabled(!loading);
         binding.btnPhoneOtp.setEnabled(!loading);
+        binding.btnDemoPreview.setEnabled(!loading);
     }
 
     private void showError(@Nullable String message) {

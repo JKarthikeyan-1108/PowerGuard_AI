@@ -1,8 +1,14 @@
 package com.powerguard.app.ui;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
@@ -30,6 +36,8 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private NetworkMonitor networkMonitor;
     private SecureSessionManager sessionManager;
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,6 +62,10 @@ public class MainActivity extends AppCompatActivity {
 
         UserRole currentRole = sessionManager.getUserRole();
         binding.topToolbar.setTitle(RoleNavigator.getPortalTitle(currentRole));
+        if (sessionManager.isDemoMode()) {
+            binding.topToolbar.setSubtitle(R.string.badge_simulated);
+        }
+        requestNotificationPermissionIfNeeded();
 
         NavigationBarView navBar = findViewById(R.id.bottomNavigation);
         if (navBar == null) {
@@ -108,8 +120,16 @@ public class MainActivity extends AppCompatActivity {
         SocketManager.getInstance().disconnect();
     }
 
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
     private void connectSocketAndSync() {
-        if (sessionManager == null || !sessionManager.isLoggedIn()) return;
+        if (sessionManager == null || !sessionManager.isLoggedIn() || sessionManager.isDemoMode()) return;
         String token = sessionManager.getAccessToken();
         if (token != null && !token.isEmpty()) {
             SocketManager.getInstance().connect(token, sessionManager.getUserRole());

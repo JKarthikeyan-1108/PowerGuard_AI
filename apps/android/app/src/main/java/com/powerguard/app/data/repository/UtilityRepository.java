@@ -9,6 +9,7 @@ import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.demo.DemoDataProvider;
 import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.firebase.FirebaseFirestoreDataSource;
 import com.powerguard.app.data.models.ApiResponse;
@@ -53,56 +54,72 @@ public class UtilityRepository {
     }
 
     public LiveData<Resource<ConsumerModels.DashboardOverview>> getOverview() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createOverview());
         if (useFirebase) return firestoreDataSource.getOverview();
         return enqueueEnvelope(apiService.getAnalyticsOverview());
     }
 
     public LiveData<Resource<UtilityModels.UtilityChartsPayload>> getUtilityCharts() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createUtilityCharts());
         if (useFirebase) return firestoreDataSource.getUtilityCharts();
         return enqueueEnvelope(apiService.getUtilityCharts());
     }
 
     public LiveData<Resource<List<UtilityModels.ConsumerDirectoryItem>>> getConsumers(@Nullable String search) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createConsumers(search));
         if (useFirebase) return firestoreDataSource.getConsumers(search);
         String q = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
         return enqueueList(apiService.getConsumers(q, 50));
     }
 
     public LiveData<Resource<UtilityModels.ConsumerDirectoryItem>> getConsumerById(@NonNull String id) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createConsumers(null).get(0));
         return enqueueEnvelope(apiService.getConsumerById(id));
     }
 
     public LiveData<Resource<List<UtilityModels.MeterItem>>> getMeters() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createMeters());
         if (useFirebase) return firestoreDataSource.getMeters();
         return enqueueList(apiService.getMeters(50));
     }
 
     public LiveData<Resource<List<ConsumerModels.MeterReading>>> getMeterReadings(@NonNull String meterId) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createMeterReadings(meterId));
         if (useFirebase) return firestoreDataSource.getMeterReadings(meterId, null);
         return enqueueList(apiService.getMeterReadings(meterId, 7));
     }
 
     public LiveData<Resource<List<ConsumerModels.AlertItem>>> getAlerts() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createAlerts());
         if (useFirebase) return firestoreDataSource.getAlerts();
         return enqueueList(apiService.getAlerts());
     }
 
     public LiveData<Resource<ConsumerModels.AlertItem>> updateAlertStatus(@NonNull String alertId, @NonNull String status) {
+        if (DemoDataProvider.isDemoMode()) {
+            ConsumerModels.AlertItem item = DemoDataProvider.createAlerts().get(0);
+            item.id = alertId;
+            item.status = status;
+            return DemoDataProvider.liveSuccess(item);
+        }
         if (useFirebase) return firestoreDataSource.updateAlertStatus(alertId, status);
         return enqueueEnvelope(apiService.updateAlertStatus(alertId, new UtilityModels.UpdateAlertStatusRequest(status)));
     }
 
     public LiveData<Resource<List<UtilityModels.TransformerItem>>> getTransformers() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createTransformers());
         if (useFirebase) return firestoreDataSource.getTransformers();
         return enqueueList(apiService.getTransformers(50));
     }
 
     public LiveData<Resource<List<UtilityModels.TheftHeatmapPoint>>> getTheftHeatmap() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createHeatmapPoints());
         if (useFirebase) return firestoreDataSource.getTheftHeatmap();
         return enqueueList(apiService.getTheftHeatmap());
     }
 
     public LiveData<Resource<List<UtilityModels.IncidentItem>>> getIncidents(@Nullable String status) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createIncidents());
         if (useFirebase) return firestoreDataSource.getIncidents(status);
         MutableLiveData<Resource<List<UtilityModels.IncidentItem>>> liveData = new MutableLiveData<>();
         liveData.setValue(Resource.loading(null));
@@ -142,21 +159,44 @@ public class UtilityRepository {
             @NonNull String priority,
             @Nullable String alertId
     ) {
+        if (DemoDataProvider.isDemoMode()) {
+            UtilityModels.IncidentItem inc = DemoDataProvider.createIncidents().get(0);
+            inc.title = title;
+            inc.description = description;
+            inc.priority = priority;
+            inc.alertId = alertId;
+            return DemoDataProvider.liveSuccess(inc);
+        }
         if (useFirebase) return firestoreDataSource.createIncident(title, description, priority, alertId);
         return enqueueIncidentEnvelope(apiService.createIncident(
                 new UtilityModels.CreateIncidentRequest(title, description, priority, alertId)));
     }
 
     public LiveData<Resource<UtilityModels.IncidentItem>> updateIncidentStatus(@NonNull String id, @NonNull String status) {
+        if (DemoDataProvider.isDemoMode()) {
+            UtilityModels.IncidentItem inc = DemoDataProvider.createIncidents().get(0);
+            inc.id = id;
+            inc.status = status;
+            return DemoDataProvider.liveSuccess(inc);
+        }
         if (useFirebase) return firestoreDataSource.updateIncidentStatus(id, status);
         return enqueueIncidentEnvelope(apiService.updateIncident(id, new UtilityModels.UpdateIncidentRequest(status)));
     }
 
     public LiveData<Resource<UtilityModels.IncidentComment>> addIncidentComment(@NonNull String id, @NonNull String content) {
+        if (DemoDataProvider.isDemoMode()) {
+            UtilityModels.IncidentComment c = new UtilityModels.IncidentComment();
+            c.id = "sim-comment";
+            c.content = content;
+            return DemoDataProvider.liveSuccess(c);
+        }
         return enqueueIncidentEnvelope(apiService.addIncidentComment(id, new UtilityModels.AddCommentRequest(content)));
     }
 
     public LiveData<Resource<String>> exportAlertsCsv() {
+        if (DemoDataProvider.isDemoMode()) {
+            return DemoDataProvider.liveSuccess("id,title,severity,status,meterId\nsim-alert-1,Potential Off-Hours Baseline Drop,HIGH,NEW,PG-SIM-ESP32-01\n");
+        }
         if (useFirebase) return firestoreDataSource.exportAlertsCsv();
         MutableLiveData<Resource<String>> liveData = new MutableLiveData<>();
         liveData.setValue(Resource.loading(null));

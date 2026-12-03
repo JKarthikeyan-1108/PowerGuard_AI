@@ -9,6 +9,7 @@ import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.demo.DemoDataProvider;
 import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.firebase.FirebaseFirestoreDataSource;
 import com.powerguard.app.data.models.AdminModels;
@@ -17,8 +18,11 @@ import com.powerguard.app.data.models.AuthModels;
 import com.powerguard.app.data.models.ConsumerModels;
 import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.data.models.User;
+import com.powerguard.app.data.models.UserRole;
 import com.powerguard.app.data.models.UtilityModels;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import retrofit2.Call;
@@ -55,16 +59,25 @@ public class AdminRepository {
     }
 
     public LiveData<Resource<ConsumerModels.DashboardOverview>> getOverview() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createOverview());
         if (useFirebase) return firestoreDataSource.getOverview();
         return enqueueEnvelope(apiService.getAnalyticsOverview());
     }
 
     public LiveData<Resource<UtilityModels.UtilityChartsPayload>> getCharts() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createUtilityCharts());
         if (useFirebase) return firestoreDataSource.getUtilityCharts();
         return enqueueEnvelope(apiService.getUtilityCharts());
     }
 
     public LiveData<Resource<List<User>>> getUsers(@Nullable String role, @Nullable String search) {
+        if (DemoDataProvider.isDemoMode()) {
+            return DemoDataProvider.liveSuccess(Arrays.asList(
+                    DemoDataProvider.createDemoUser(UserRole.CONSUMER),
+                    DemoDataProvider.createDemoUser(UserRole.UTILITY_OFFICER),
+                    DemoDataProvider.createDemoUser(UserRole.ADMIN)
+            ));
+        }
         if (useFirebase) return firestoreDataSource.getUsers(role, search);
         String r = (role != null && !role.isEmpty()) ? role : null;
         String s = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
@@ -72,31 +85,42 @@ public class AdminRepository {
     }
 
     public LiveData<Resource<String>> suspendUser(@NonNull String userId) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess("Simulated user suspended");
         if (useFirebase) return firestoreDataSource.updateUserStatus(userId, "SUSPENDED");
         return enqueueMessage(apiService.suspendUser(userId));
     }
 
     public LiveData<Resource<String>> activateUser(@NonNull String userId) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess("Simulated user activated");
         if (useFirebase) return firestoreDataSource.updateUserStatus(userId, "ACTIVE");
         return enqueueMessage(apiService.activateUser(userId));
     }
 
     public LiveData<Resource<String>> deleteUser(@NonNull String userId) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess("Simulated user removed");
         if (useFirebase) return firestoreDataSource.deleteUser(userId);
         return enqueueMessage(apiService.deleteUser(userId));
     }
 
     public LiveData<Resource<List<UtilityModels.MeterItem>>> getMeters() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createMeters());
         if (useFirebase) return firestoreDataSource.getMeters();
         return enqueueList(apiService.getMeters(50));
     }
 
     public LiveData<Resource<UtilityModels.MeterItem>> updateMeterStatus(@NonNull String meterId, @NonNull String status) {
+        if (DemoDataProvider.isDemoMode()) {
+            UtilityModels.MeterItem m = DemoDataProvider.createMeters().get(0);
+            m.id = meterId;
+            m.status = status;
+            return DemoDataProvider.liveSuccess(m);
+        }
         if (useFirebase) return firestoreDataSource.updateMeterStatus(meterId, status);
         return enqueueEnvelope(apiService.updateMeterStatus(meterId, new AdminModels.UpdateMeterStatusRequest(status)));
     }
 
     public LiveData<Resource<String>> restartDevice(@NonNull String meterId) {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess("Simulated restart command queued");
         if (useFirebase) return firestoreDataSource.restartDevice(meterId);
         MutableLiveData<Resource<String>> liveData = new MutableLiveData<>();
         liveData.setValue(Resource.loading(null));
@@ -119,6 +143,16 @@ public class AdminRepository {
     }
 
     public LiveData<Resource<AdminModels.DeviceLogsData>> getDeviceLogs(@NonNull String meterId) {
+        if (DemoDataProvider.isDemoMode()) {
+            AdminModels.DeviceLogsData data = new AdminModels.DeviceLogsData();
+            AdminModels.HeartbeatEntry hb = new AdminModels.HeartbeatEntry();
+            hb.status = "ONLINE (SIM)";
+            hb.firmwareVersion = "v2.4.0-sim";
+            hb.timestamp = "2026-12-03T10:00:00";
+            data.heartbeats = Collections.singletonList(hb);
+            data.connections = Collections.emptyList();
+            return DemoDataProvider.liveSuccess(data);
+        }
         if (useFirebase) return firestoreDataSource.getDeviceLogs(meterId);
         MutableLiveData<Resource<AdminModels.DeviceLogsData>> liveData = new MutableLiveData<>();
         liveData.setValue(Resource.loading(null));
@@ -144,16 +178,19 @@ public class AdminRepository {
     }
 
     public LiveData<Resource<List<AdminModels.AuditLogItem>>> getAuditLogs() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createAuditLogs());
         if (useFirebase) return firestoreDataSource.getAuditLogs();
         return enqueueList(apiService.getAuditLogs(50));
     }
 
     public LiveData<Resource<List<AdminModels.SystemSettingItem>>> getSystemSettings() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createSettings());
         if (useFirebase) return firestoreDataSource.getSystemSettings();
         return enqueueList(apiService.getSystemSettings());
     }
 
     public LiveData<Resource<AdminModels.HealthDashboard>> getMonitoringDashboard() {
+        if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createHealthDashboard());
         if (useFirebase) return firestoreDataSource.getMonitoringDashboard();
         return enqueueEnvelope(apiService.getMonitoringDashboard());
     }

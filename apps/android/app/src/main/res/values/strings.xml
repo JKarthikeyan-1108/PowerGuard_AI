@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PowerGuard AI</string>
-    <string name="app_tagline">Smart Grid Telemetry &amp; Theft Intelligence</string>
+    <string name="app_tagline">Smart Grid Telemetry &amp; Anomaly Analytics</string>
 
     <!-- Common States -->
     <string name="state_loading">Synchronizing grid telemetry…</string>
@@ -40,8 +40,8 @@
     <string name="onboarding_get_started">Get Started</string>
     <string name="onboarding_1_title">Live Smart Meter Telemetry</string>
     <string name="onboarding_1_desc">Monitor real-time voltage, current, active power, frequency, and power factor directly from PZEM-004T grid nodes.</string>
-    <string name="onboarding_2_title">AI Theft &amp; Anomaly Alerts</string>
-    <string name="onboarding_2_desc">Isolation Forest inference flags meter bypass, tamper events, and abnormal load surges the moment they happen.</string>
+    <string name="onboarding_2_title">AI Consumption Anomaly Alerts</string>
+    <string name="onboarding_2_desc">Isolation Forest inference flags potential consumption anomalies, irregular drop-offs, and overload events requiring inspection.</string>
     <string name="onboarding_3_title">Unified Role Portals</string>
     <string name="onboarding_3_desc">Dedicated operational workflows for Consumers, Utility Field Officers, and Grid Administrators.</string>
 
@@ -64,6 +64,11 @@
     <string name="auth_sign_in">Sign In</string>
     <string name="auth_google_sign_in">Continue with Google</string>
     <string name="auth_phone_otp">Sign in with Phone OTP</string>
+    <string name="auth_demo_preview">Preview Simulated Demo (Offline)</string>
+    <string name="auth_demo_picker_title">Choose Simulated Preview Role</string>
+    <string name="auth_demo_role_consumer">Consumer Portal (Live Charts &amp; Alerts)</string>
+    <string name="auth_demo_role_officer">Utility Officer Portal (Anomaly Triage &amp; Map)</string>
+    <string name="auth_demo_role_admin">Grid Admin Portal (Device Fleet &amp; AI Health)</string>
     <string name="auth_no_account">New consumer? Create account</string>
     <string name="auth_have_account">Already have an account? Sign in</string>
     <string name="auth_create_account">Create Consumer Account</string>
@@ -106,8 +111,8 @@
     <string name="consumer_efficiency_hint_awaiting">Awaiting meter telemetry to score power efficiency.</string>
     <string name="consumer_bill_prediction_title">Estimated Next Bill</string>
     <string name="consumer_avg_daily_fmt">%1$s kWh / day</string>
-    <string name="consumer_alerts_active_fmt">%1$d alert(s) require attention</string>
-    <string name="consumer_alerts_none">No active theft alerts</string>
+    <string name="consumer_alerts_active_fmt">%1$d alert(s) require inspection</string>
+    <string name="consumer_alerts_none">No active anomaly alerts</string>
     <string name="consumer_rec_savings_fmt">Save ~%1$s/mo</string>
     <string name="consumer_bill_status_fmt">Status: %1$s</string>
     <string name="consumer_bill_empty_breakdown">No generated monthly invoice yet; see AI prediction chart below.</string>
@@ -120,7 +125,7 @@
     <string name="consumer_period_monthly">Monthly</string>
     <string name="consumer_usage_chart_title">Electricity Consumption (kWh)</string>
     <string name="consumer_ai_recs_title">AI Energy Recommendations</string>
-    <string name="consumer_alerts_title">Theft &amp; Grid Alerts</string>
+    <string name="consumer_alerts_title">Anomaly &amp; Grid Alerts</string>
     <string name="consumer_copilot_title">Ask PowerGuard AI Copilot</string>
     <string name="consumer_copilot_hint">Ask about your bill, peak usage, or savings…</string>
     <string name="consumer_copilot_ask">Ask AI</string>
@@ -154,8 +159,8 @@
     <string name="utility_consumers_title">Consumer Directory</string>
     <string name="utility_search_consumers">Search name, email, or account…</string>
     <string name="utility_meters_title">Smart Meters &amp; Live Telemetry</string>
-    <string name="utility_analytics_title">Theft &amp; Demand Analytics</string>
-    <string name="utility_alerts_title">Theft &amp; Grid Alerts</string>
+    <string name="utility_analytics_title">Anomaly &amp; Demand Analytics</string>
+    <string name="utility_alerts_title">Anomaly &amp; Grid Alerts</string>
     <string name="utility_transformers_title">Transformer Health &amp; Load</string>
     <string name="utility_map_legend">Risk: Red Critical · Amber High · Green Transformer</string>
     <string name="utility_incidents_title">Field Incidents</string>
@@ -166,7 +171,7 @@
 
     <!-- Admin Module -->
     <string name="admin_overview_title">Platform Command Center</string>
-    <string name="admin_theft_stats_title">Theft Detection Statistics</string>
+    <string name="admin_theft_stats_title">Anomaly Detection Statistics</string>
     <string name="admin_risk_dist_title">Risk Distribution</string>
     <string name="admin_users_title">Users, Consumers &amp; Officers</string>
     <string name="admin_search_users">Search users by name or email…</string>

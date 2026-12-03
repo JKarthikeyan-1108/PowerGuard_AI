@@ -11,6 +11,7 @@ import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.demo.DemoDataProvider;
 import com.powerguard.app.data.firebase.FirebaseAuthDataSource;
 import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.local.PowerGuardDatabase;
@@ -19,6 +20,7 @@ import com.powerguard.app.data.models.ApiResponse;
 import com.powerguard.app.data.models.AuthModels;
 import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.data.models.User;
+import com.powerguard.app.data.models.UserRole;
 import com.powerguard.app.data.realtime.SocketManager;
 
 import java.util.concurrent.ExecutorService;
@@ -71,7 +73,21 @@ public class AuthRepository {
         this.firebaseAuthDataSource = useFirebase ? new FirebaseAuthDataSource(sessionManager) : null;
     }
 
+    public LiveData<Resource<User>> startDemoSession(@NonNull UserRole role) {
+        User demoUser = DemoDataProvider.createDemoUser(role);
+        sessionManager.setDemoMode(true);
+        sessionManager.saveTokens("demo-preview-session", null);
+        sessionManager.saveUserSummary(
+                demoUser.getId() != null ? demoUser.getId() : "demo",
+                demoUser.getEmail(),
+                demoUser.getFullName(),
+                demoUser.getUserRole()
+        );
+        return DemoDataProvider.liveSuccess(demoUser);
+    }
+
     public LiveData<Resource<User>> login(@NonNull String email, @NonNull String password) {
+        sessionManager.setDemoMode(false);
         if (useFirebase && firebaseAuthDataSource != null) {
             return firebaseAuthDataSource.loginWithEmail(email, password);
         }
@@ -79,6 +95,7 @@ public class AuthRepository {
     }
 
     public LiveData<Resource<User>> register(@NonNull AuthModels.RegisterRequest request) {
+        sessionManager.setDemoMode(false);
         if (useFirebase && firebaseAuthDataSource != null) {
             return firebaseAuthDataSource.registerConsumer(request);
         }
@@ -86,6 +103,7 @@ public class AuthRepository {
     }
 
     public LiveData<Resource<User>> loginWithGoogle(@NonNull String idToken) {
+        sessionManager.setDemoMode(false);
         if (useFirebase && firebaseAuthDataSource != null) {
             return firebaseAuthDataSource.loginWithGoogle(idToken);
         }
@@ -108,6 +126,7 @@ public class AuthRepository {
     }
 
     public LiveData<Resource<User>> verifyPhoneOtp(@NonNull String phone, @NonNull String code) {
+        sessionManager.setDemoMode(false);
         if (useFirebase && firebaseAuthDataSource != null) {
             return firebaseAuthDataSource.verifyPhoneOtp(phone, code);
         }
@@ -126,6 +145,9 @@ public class AuthRepository {
     }
 
     public LiveData<Resource<User>> refreshSessionProfile() {
+        if (sessionManager.isDemoMode()) {
+            return DemoDataProvider.liveSuccess(DemoDataProvider.createDemoUser(sessionManager.getUserRole()));
+        }
         if (useFirebase && firebaseAuthDataSource != null) {
             return firebaseAuthDataSource.refreshSessionProfile();
         }
@@ -170,6 +192,11 @@ public class AuthRepository {
 
     public LiveData<Resource<String>> logout() {
         MutableLiveData<Resource<String>> result = new MutableLiveData<>();
+        if (sessionManager.isDemoMode()) {
+            clearLocalSessionAndCache();
+            result.setValue(Resource.success("Exited simulated demo session"));
+            return result;
+        }
         if (useFirebase && firebaseAuthDataSource != null) {
             firebaseAuthDataSource.signOut();
             clearLocalSessionAndCache();

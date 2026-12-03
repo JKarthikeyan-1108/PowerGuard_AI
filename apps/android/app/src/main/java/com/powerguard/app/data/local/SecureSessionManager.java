@@ -31,6 +31,7 @@ public class SecureSessionManager {
     private static final String KEY_ONBOARDING_DONE = "onboarding_done";
     private static final String KEY_FCM_TOKEN = "fcm_token";
     private static final String KEY_FCM_SYNCED = "fcm_synced";
+    private static final String KEY_DEMO_MODE = "demo_mode";
 
     private final SharedPreferences encryptedPrefs;
 
@@ -144,6 +145,14 @@ public class SecureSessionManager {
 
     public boolean isFcmTokenSynced() {
         return encryptedPrefs.getBoolean(KEY_FCM_SYNCED, false);
+    }
+
+    public void setDemoMode(boolean demoMode) {
+        encryptedPrefs.edit().putBoolean(KEY_DEMO_MODE, demoMode).apply();
+    }
+
+    public boolean isDemoMode() {
+        return encryptedPrefs.getBoolean(KEY_DEMO_MODE, false);
     }
 
     public void clearSession() {

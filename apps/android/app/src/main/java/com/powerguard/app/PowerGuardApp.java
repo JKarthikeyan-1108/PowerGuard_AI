@@ -61,10 +61,10 @@ public class PowerGuardApp extends Application {
         }
         NotificationChannel critical = new NotificationChannel(
                 CHANNEL_CRITICAL_ALERTS,
-                "Theft & Grid Alerts",
+                "Anomaly & Grid Alerts",
                 NotificationManager.IMPORTANCE_HIGH
         );
-        critical.setDescription("High-priority electricity theft, tampering, and overload alerts.");
+        critical.setDescription("High-priority consumption anomalies, voltage deviations, and overload alerts requiring inspection.");
 
         NotificationChannel telemetry = new NotificationChannel(
                 CHANNEL_TELEMETRY_UPDATES,

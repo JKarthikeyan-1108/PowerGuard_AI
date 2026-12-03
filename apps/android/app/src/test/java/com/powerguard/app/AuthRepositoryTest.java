@@ -10,11 +10,15 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.lifecycle.LiveData;
 
 import com.powerguard.app.data.api.PowerGuardApiService;
+import com.powerguard.app.data.demo.DemoDataProvider;
 import com.powerguard.app.data.local.SecureSessionManager;
+import com.powerguard.app.data.models.ConsumerModels;
 import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.data.models.User;
 import com.powerguard.app.data.models.UserRole;
 import com.powerguard.app.data.repository.AuthRepository;
+
+import java.util.List;
 
 import org.junit.After;
 import org.junit.Before;
@@ -109,6 +113,30 @@ public class AuthRepositoryTest {
         assertNotNull(result);
         assertEquals(Resource.Status.SUCCESS, result.status);
         assertEquals("DELETE", mockWebServer.takeRequest().getMethod());
+        verify(sessionManager).clearSession();
+    }
+
+    @Test
+    public void startDemoSessionPersistsRoleAndUsesSimulatedSource() throws Exception {
+        Resource<User> result = awaitTerminal(authRepository.startDemoSession(UserRole.UTILITY_OFFICER));
+        assertNotNull(result);
+        assertEquals(Resource.Status.SUCCESS, result.status);
+        assertNotNull(result.data);
+        assertEquals(UserRole.UTILITY_OFFICER, result.data.getUserRole());
+        verify(sessionManager).setDemoMode(true);
+        verify(sessionManager).saveTokens("demo-preview-session", null);
+
+        List<ConsumerModels.MeterReading> simReadings = DemoDataProvider.createMeterReadings("demo-meter-001");
+        assertEquals("ESTIMATED", simReadings.get(0).source);
+    }
+
+    @Test
+    public void demoLogoutClearsSessionWithoutNetworkCall() throws Exception {
+        when(sessionManager.isDemoMode()).thenReturn(true);
+        Resource<String> result = awaitTerminal(authRepository.logout());
+        assertNotNull(result);
+        assertEquals(Resource.Status.SUCCESS, result.status);
+        assertEquals(0, mockWebServer.getRequestCount());
         verify(sessionManager).clearSession();
     }
 

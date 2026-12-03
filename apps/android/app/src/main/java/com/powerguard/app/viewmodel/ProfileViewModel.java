@@ -11,6 +11,7 @@ import com.powerguard.app.PowerGuardApp;
 import com.powerguard.app.data.api.ApiErrorParser;
 import com.powerguard.app.data.api.PowerGuardApiService;
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.demo.DemoDataProvider;
 import com.powerguard.app.data.firebase.FirebaseAuthDataSource;
 import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.firebase.FirebaseFirestoreDataSource;
@@ -79,6 +80,11 @@ public class ProfileViewModel extends ViewModel {
     }
 
     public void loadProfileAndPreferences() {
+        if (sessionManager != null && sessionManager.isDemoMode()) {
+            profileState.setValue(Resource.success(DemoDataProvider.createDemoUser(sessionManager.getUserRole())));
+            prefsState.setValue(Resource.success(DemoDataProvider.createPreferences()));
+            return;
+        }
         if (useFirebase && firestoreDataSource != null) {
             bindProfile(firestoreDataSource.getProfile());
             bindPrefs(firestoreDataSource.getNotificationPreferences());
@@ -123,6 +129,10 @@ public class ProfileViewModel extends ViewModel {
     }
 
     public void updatePreferences(@NonNull ConsumerModels.NotificationPreference pref) {
+        if (sessionManager != null && sessionManager.isDemoMode()) {
+            prefsState.setValue(Resource.success(pref));
+            return;
+        }
         if (useFirebase && firestoreDataSource != null) {
             bindPrefs(firestoreDataSource.updateNotificationPreferences(pref));
             return;
@@ -146,6 +156,10 @@ public class ProfileViewModel extends ViewModel {
     }
 
     public void changePassword(@NonNull String currentPassword, @NonNull String newPassword) {
+        if (sessionManager != null && sessionManager.isDemoMode()) {
+            passwordChangeState.setValue(Resource.error("Password changes require a live PowerGuard or Firebase account.", null));
+            return;
+        }
         if (useFirebase && firebaseAuthDataSource != null) {
             bindPwd(firebaseAuthDataSource.changePassword(currentPassword, newPassword));
             return;

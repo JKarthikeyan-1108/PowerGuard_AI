@@ -98,7 +98,7 @@ public class UtilityAlertsFragment extends Fragment {
             } else if (res.status == Resource.Status.EMPTY) {
                 allAlerts.clear();
                 adapter.submitList(allAlerts);
-                binding.utilityAlertsStateView.showEmpty("No alerts found", "No active grid or theft alerts.");
+                binding.utilityAlertsStateView.showEmpty("No alerts found", "No active grid or consumption anomaly alerts.");
             } else if (res.status == Resource.Status.SUCCESS && res.data != null) {
                 binding.utilityAlertsStateView.showContent();
                 allAlerts.clear();

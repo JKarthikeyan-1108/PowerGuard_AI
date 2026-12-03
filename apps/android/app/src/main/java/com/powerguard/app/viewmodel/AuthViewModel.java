@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel;
 import com.powerguard.app.data.models.AuthModels;
 import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.data.models.User;
+import com.powerguard.app.data.models.UserRole;
 import com.powerguard.app.data.repository.AuthRepository;
 
 /**
@@ -40,6 +41,10 @@ public class AuthViewModel extends ViewModel {
 
     public LiveData<Resource<String>> getActionMessageState() {
         return actionMessageState;
+    }
+
+    public void startDemoSession(@NonNull UserRole role) {
+        observeAuth(repository.startDemoSession(role));
     }
 
     public void login(@NonNull String email, @NonNull String password) {
