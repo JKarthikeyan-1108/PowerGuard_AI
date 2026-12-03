@@ -106,6 +106,24 @@ const DEMO_USERS: Record<string, User> = {
   },
 };
 
+async function syncSessionCookie(appUser: User, firebaseIdToken?: string): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    await fetch('/api/auth/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: appUser.id,
+        email: appUser.email,
+        role: appUser.role,
+        firebaseIdToken,
+      }),
+    });
+  } catch {
+    // Non-fatal in offline preview environments
+  }
+}
+
 function mapFirestoreDocToUser(uid: string, data: any, fbUser?: FirebaseUser | null): User {
   const parts = (fbUser?.displayName || '').trim().split(' ');
   const firstName = data?.firstName || parts[0] || 'PowerGuard';
@@ -197,6 +215,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const appUser = mapFirestoreDocToUser(fbUser.uid, userData, fbUser);
             setUser(appUser);
             localStorage.setItem('user', JSON.stringify(appUser));
+            const idToken = await fbUser.getIdToken().catch(() => undefined);
+            await syncSessionCookie(appUser, idToken);
             connectSocket();
           } catch (err) {
             console.warn('[Firebase Auth] Firestore user profile sync error:', err);
@@ -231,6 +251,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const demoUser = DEMO_USERS[trimmedEmail];
       setUser(demoUser);
       localStorage.setItem('user', JSON.stringify(demoUser));
+      await syncSessionCookie(demoUser);
       connectSocket();
       return demoUser;
     }
@@ -261,6 +282,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const appUser = mapFirestoreDocToUser(fbUser.uid, data, fbUser);
         setUser(appUser);
         localStorage.setItem('user', JSON.stringify(appUser));
+        const idToken = await fbUser.getIdToken().catch(() => undefined);
+        await syncSessionCookie(appUser, idToken);
         connectSocket();
         return appUser;
       } catch (fbError: any) {
@@ -297,6 +320,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       setUser(fallbackUser);
       localStorage.setItem('user', JSON.stringify(fallbackUser));
+      await syncSessionCookie(fallbackUser);
       return fallbackUser;
     }
   }, []);
@@ -340,6 +364,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const appUser = mapFirestoreDocToUser(fbUser.uid, data, fbUser);
         setUser(appUser);
         localStorage.setItem('user', JSON.stringify(appUser));
+        const idToken = await fbUser.getIdToken().catch(() => undefined);
+        await syncSessionCookie(appUser, idToken);
         connectSocket();
         return appUser;
       } catch (err: any) {
@@ -362,6 +388,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     setUser(googleUser);
     localStorage.setItem('user', JSON.stringify(googleUser));
+    await syncSessionCookie(googleUser);
     return googleUser;
   }, []);
 
@@ -436,6 +463,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const appUser = mapFirestoreDocToUser(fbUser.uid, data, fbUser);
         setUser(appUser);
         localStorage.setItem('user', JSON.stringify(appUser));
+        const idToken = await fbUser.getIdToken().catch(() => undefined);
+        await syncSessionCookie(appUser, idToken);
         connectSocket();
         return appUser;
       } catch (err: any) {
@@ -459,6 +488,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       setUser(phoneUser);
       localStorage.setItem('user', JSON.stringify(phoneUser));
+      await syncSessionCookie(phoneUser);
       connectSocket();
       return phoneUser;
     }
@@ -503,6 +533,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const appUser = mapFirestoreDocToUser(fbUser.uid, userDocData, fbUser);
         setUser(appUser);
         localStorage.setItem('user', JSON.stringify(appUser));
+        const idToken = await fbUser.getIdToken().catch(() => undefined);
+        await syncSessionCookie(appUser, idToken);
         connectSocket();
         return appUser;
       } catch (err: any) {
@@ -541,6 +573,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     setUser(registeredUser);
     localStorage.setItem('user', JSON.stringify(registeredUser));
+    await syncSessionCookie(registeredUser);
     connectSocket();
     return registeredUser;
   }, []);
@@ -552,6 +585,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await signOut(auth);
       }
       await api.post('/auth/logout').catch(() => {});
+      await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => {});
     } catch {
       // ignore
     } finally {

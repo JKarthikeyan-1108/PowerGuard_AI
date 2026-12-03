@@ -6,11 +6,16 @@ export class CopilotController {
   
   public handleChat = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { message, history } = req.body;
+      const { message, history } = req.body ?? {};
       const user = req.user;
       
       if (!user) {
         res.status(401).json({ success: false, error: 'Unauthorized' });
+        return;
+      }
+
+      if (typeof message !== 'string' || !message.trim()) {
+        res.status(400).json({ success: false, error: 'Message must be a non-empty string' });
         return;
       }
       
@@ -18,8 +23,8 @@ export class CopilotController {
         user.id,
         user.role,
         req.tenantId || null,
-        message,
-        history
+        message.trim(),
+        Array.isArray(history) ? history : []
       );
       
       res.json({ success: true, response });

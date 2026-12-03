@@ -14,6 +14,23 @@ export class AppError extends Error {
 }
 
 export const errorHandler = (err: Error | AppError, req: Request, res: Response, _next: NextFunction): void => {
+  const errWithType = err as Error & { type?: string; status?: number };
+  if (errWithType.type === 'entity.parse.failed' || (err instanceof SyntaxError && errWithType.status === 400)) {
+    res.status(400).json({
+      success: false,
+      error: 'Invalid JSON payload',
+    });
+    return;
+  }
+
+  if (errWithType.type === 'entity.too.large' || errWithType.status === 413) {
+    res.status(413).json({
+      success: false,
+      error: 'Payload too large',
+    });
+    return;
+  }
+
   if (err instanceof AppError) {
     logger.warn(`AppError: ${err.message}`, {
       statusCode: err.statusCode,
