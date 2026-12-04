@@ -1,19 +1,20 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Lightbulb, Thermometer, Zap, CheckCircle2, Info } from 'lucide-react';
+import { toast } from 'sonner';
 
-export default function RecommendationsPage() {
-  const recommendations = [
+const INITIAL_RECOMMENDATIONS = [
     {
       id: 1,
       category: 'Behavioral',
       title: 'Shift HVAC usage to off-peak hours',
       description: 'Our AI model detected heavy HVAC usage between 5 PM and 8 PM, which coincides with peak tariff rates. By pre-cooling your space before 5 PM or delaying heavy use until after 8 PM, you can significantly reduce costs.',
+      savingsValue: 18.5,
       potentialSavings: '$18.50/mo',
       icon: Thermometer,
       difficulty: 'Easy',
@@ -25,6 +26,7 @@ export default function RecommendationsPage() {
       category: 'Appliance',
       title: 'High baseload detected',
       description: 'Your continuous power draw (baseload) is higher than 85% of similar homes. Consider unplugging devices in standby mode or checking for old, inefficient refrigerators.',
+      savingsValue: 12.0,
       potentialSavings: '$12.00/mo',
       icon: Zap,
       difficulty: 'Medium',
@@ -36,6 +38,7 @@ export default function RecommendationsPage() {
       category: 'Tariff',
       title: 'Optimal tariff plan available',
       description: 'Based on your usage patterns over the last 3 months, switching to the "Time-of-Use Plus" plan would be more economical than your current flat-rate plan.',
+      savingsValue: 25.0,
       potentialSavings: '$25.00/mo',
       icon: Lightbulb,
       difficulty: 'Hard',
@@ -43,6 +46,25 @@ export default function RecommendationsPage() {
       bg: 'bg-energy-500/10'
     }
   ];
+
+export default function RecommendationsPage() {
+  const [appliedIds, setAppliedIds] = useState<number[]>([]);
+  const [dismissedIds, setDismissedIds] = useState<number[]>([]);
+
+  const recommendations = INITIAL_RECOMMENDATIONS.filter((r) => !dismissedIds.includes(r.id));
+  const totalSavings = recommendations.reduce((sum, r) => sum + r.savingsValue, 0);
+
+  const handleApply = (id: number, title: string) => {
+    if (!appliedIds.includes(id)) {
+      setAppliedIds((prev) => [...prev, id]);
+      toast.success(`Added "${title}" to your action plan`);
+    }
+  };
+
+  const handleDismiss = (id: number) => {
+    setDismissedIds((prev) => [...prev, id]);
+    toast.info('Recommendation dismissed');
+  };
 
   return (
     <div className="space-y-6">
@@ -60,7 +82,7 @@ export default function RecommendationsPage() {
                   </div>
                   <div>
                      <p className="text-sm font-medium text-muted-foreground">Total Potential Savings</p>
-                     <h2 className="text-4xl font-bold mt-1 text-primary">$55.50<span className="text-lg text-muted-foreground font-normal"> / month</span></h2>
+                     <h2 className="text-4xl font-bold mt-1 text-primary">${totalSavings.toFixed(2)}<span className="text-lg text-muted-foreground font-normal"> / month</span></h2>
                   </div>
                </div>
                <p className="text-sm text-muted-foreground mt-4">
@@ -119,10 +141,19 @@ export default function RecommendationsPage() {
                   </div>
                   
                   <div className="mt-6 flex items-center gap-3">
-                    <Button variant="default" size="sm" className="gap-2">
-                      <CheckCircle2 className="h-4 w-4" /> I&apos;ll do this
+                    <Button
+                      variant={appliedIds.includes(rec.id) ? 'secondary' : 'default'}
+                      size="sm"
+                      className="gap-2"
+                      onClick={() => handleApply(rec.id, rec.title)}
+                      disabled={appliedIds.includes(rec.id)}
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      {appliedIds.includes(rec.id) ? 'Applied' : "I'll do this"}
                     </Button>
-                    <Button variant="ghost" size="sm">Dismiss</Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleDismiss(rec.id)}>
+                      Dismiss
+                    </Button>
                   </div>
                 </div>
               </div>

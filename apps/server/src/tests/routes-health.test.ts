@@ -123,4 +123,38 @@ describe('Express Routes, RBAC & Error Handling', () => {
     expect(ok.body.success).toBe(true);
     expect(typeof ok.body.response).toBe('string');
   });
+
+  it('handles missing request bodies cleanly without destructuring 500 crashes', async () => {
+    jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({
+      id: 'consumer-1',
+      email: 'consumer@powerguard.io',
+      roles: [{ name: 'CONSUMER' }],
+      firstName: 'Alice',
+      lastName: 'Anderson',
+      status: 'ACTIVE',
+      organizationId: null,
+    } as any);
+
+    const fcmMissing = await request(app)
+      .post('/api/notifications/fcm-token')
+      .set('Authorization', `Bearer ${consumerToken}`);
+    expect(fcmMissing.status).toBe(400);
+
+    const readingMissing = await request(app)
+      .post('/api/meters/reading')
+      .set('Authorization', `Bearer ${consumerToken}`);
+    expect(readingMissing.status).toBe(400);
+
+    const reportBad = await request(app)
+      .post('/api/reports/schedule')
+      .set('Authorization', `Bearer ${consumerToken}`);
+    expect(reportBad.status).toBe(400);
+
+    const reportOk = await request(app)
+      .post('/api/reports/schedule')
+      .set('Authorization', `Bearer ${consumerToken}`)
+      .send({ frequency: 'WEEKLY' });
+    expect(reportOk.status).toBe(200);
+    expect(reportOk.body.success).toBe(true);
+  });
 });

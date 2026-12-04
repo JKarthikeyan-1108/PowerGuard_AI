@@ -68,7 +68,7 @@ export class NotificationsController {
 
   async registerFcmToken(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const { fcmToken } = req.body;
+      const { fcmToken } = req.body ?? {};
       if (!fcmToken || typeof fcmToken !== 'string') {
         res.status(400).json({ success: false, error: 'fcmToken is required' });
         return;

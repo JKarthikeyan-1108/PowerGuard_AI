@@ -16,9 +16,13 @@ export class ReportsController {
 
   async scheduleReport(req: Request, res: Response, next: NextFunction) {
     try {
-      const { frequency } = req.body; // 'DAILY', 'WEEKLY', 'MONTHLY'
+      const { frequency } = req.body ?? {}; // 'DAILY', 'WEEKLY', 'MONTHLY'
+      if (!frequency || !['DAILY', 'WEEKLY', 'MONTHLY'].includes(String(frequency))) {
+        res.status(400).json({ success: false, error: 'frequency must be DAILY, WEEKLY, or MONTHLY' });
+        return;
+      }
       // Mock saving logic
-      res.json({ message: `Successfully subscribed to ${frequency} reports` });
+      res.json({ success: true, message: `Successfully subscribed to ${frequency} reports` });
     } catch (error) {
       next(error);
     }

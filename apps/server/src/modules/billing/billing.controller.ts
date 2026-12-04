@@ -7,7 +7,7 @@ export class BillingController {
   
   public generateBills = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { month, year } = req.body;
+      const { month, year } = req.body ?? {};
       const data = await billingService.generateAllBills(month, year);
       res.json({
         success: true,

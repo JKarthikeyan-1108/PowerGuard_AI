@@ -7,13 +7,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Bell, AlertTriangle, Info, ShieldAlert, Search, Filter } from 'lucide-react';
+import { toast } from 'sonner';
 
 type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 
-export default function AlertsPage() {
-  const [searchTerm, setSearchTerm] = useState('');
-  
-  const alerts = [
+const INITIAL_ALERTS = [
     {
       id: 'ALT-1049',
       title: 'Grid Voltage Fluctuation',
@@ -40,15 +38,42 @@ export default function AlertsPage() {
     },
     {
       id: 'ALT-1046',
-      title: 'Tamper Attempt Detected',
-      description: 'Physical meter cover removal detected. Utility officers have been dispatched.',
+      title: 'Tamper Anomaly Alert',
+      description: 'Physical meter cover sensor triggered. Utility inspection scheduled.',
       severity: 'CRITICAL' as Severity,
       timestamp: 'Jul 28, 2026, 02:33 AM',
       read: true,
     }
   ];
 
-  const filteredAlerts = alerts.filter(a => a.title.toLowerCase().includes(searchTerm.toLowerCase()));
+const SEVERITY_CYCLE: Array<'ALL' | Severity> = ['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+
+export default function AlertsPage() {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [severityFilter, setSeverityFilter] = useState<'ALL' | Severity>('ALL');
+  const [alerts, setAlerts] = useState(INITIAL_ALERTS);
+
+  const filteredAlerts = alerts.filter((a) => {
+    const matchesSearch = a.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSeverity = severityFilter === 'ALL' || a.severity === severityFilter;
+    return matchesSearch && matchesSeverity;
+  });
+
+  const unreadCount = alerts.filter((a) => !a.read).length;
+
+  const handleMarkAllRead = () => {
+    setAlerts((prev) => prev.map((a) => ({ ...a, read: true })));
+    toast.success('All alerts marked as read');
+  };
+
+  const handleCycleSeverity = () => {
+    const nextIdx = (SEVERITY_CYCLE.indexOf(severityFilter) + 1) % SEVERITY_CYCLE.length;
+    setSeverityFilter(SEVERITY_CYCLE[nextIdx]);
+  };
+
+  const handleMarkSingleRead = (id: string) => {
+    setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, read: true } : a)));
+  };
 
   const getSeverityConfig = (severity: Severity) => {
     switch(severity) {
@@ -66,7 +91,12 @@ export default function AlertsPage() {
           <h1 className="text-2xl font-bold tracking-tight">System <span className="text-gradient">Alerts</span></h1>
           <p className="text-muted-foreground mt-1">Notifications and warnings regarding your power usage.</p>
         </div>
-        <Button variant="outline" className="shrink-0 gap-2">
+        <Button
+          variant="outline"
+          className="shrink-0 gap-2"
+          onClick={handleMarkAllRead}
+          disabled={unreadCount === 0}
+        >
            <Bell className="h-4 w-4" /> Mark all as read
         </Button>
       </motion.div>
@@ -86,7 +116,19 @@ export default function AlertsPage() {
                        onChange={(e) => setSearchTerm(e.target.value)}
                     />
                  </div>
-                 <Button variant="outline" size="icon" className="h-9 w-9 shrink-0"><Filter className="h-4 w-4" /></Button>
+                 <Button
+                   variant="outline"
+                   size="icon"
+                   className="h-9 w-9 shrink-0"
+                   onClick={handleCycleSeverity}
+                   title={`Filter by severity (${severityFilter})`}
+                   aria-label={`Filter alerts by severity: ${severityFilter}`}
+                 >
+                   <Filter className="h-4 w-4" />
+                 </Button>
+                 {severityFilter !== 'ALL' && (
+                   <Badge variant="secondary" className="text-[10px] uppercase">{severityFilter}</Badge>
+                 )}
               </div>
            </div>
         </CardHeader>
@@ -95,7 +137,11 @@ export default function AlertsPage() {
              {filteredAlerts.length > 0 ? filteredAlerts.map((alert) => {
                const config = getSeverityConfig(alert.severity);
                return (
-                 <div key={alert.id} className={`p-4 sm:p-6 flex flex-col sm:flex-row gap-4 hover:bg-muted/30 transition-colors ${!alert.read ? 'bg-primary/5' : ''}`}>
+                 <div
+                   key={alert.id}
+                   onClick={() => handleMarkSingleRead(alert.id)}
+                   className={`p-4 sm:p-6 flex flex-col sm:flex-row gap-4 hover:bg-muted/30 transition-colors cursor-pointer ${!alert.read ? 'bg-primary/5' : ''}`}
+                 >
                     <div className={`p-3 rounded-full h-12 w-12 flex items-center justify-center shrink-0 ${config.bg}`}>
                        <config.icon className={`h-6 w-6 ${config.color}`} />
                     </div>

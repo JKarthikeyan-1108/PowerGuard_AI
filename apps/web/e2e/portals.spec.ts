@@ -38,6 +38,21 @@ test.describe('All Web Portals Feature & Route Verification', () => {
       await expect(page).toHaveURL(new RegExp(route.replace(/\//g, '\\/') + '$'));
     }
 
+    // Verify interactive controls on Consumer pages
+    await page.goto('/consumer/alerts');
+    const markAllBtn = page.getByRole('button', { name: /mark all as read/i });
+    await expect(markAllBtn).toBeEnabled();
+    await markAllBtn.click();
+    await expect(markAllBtn).toBeDisabled();
+
+    await page.goto('/consumer/recommendations');
+    await page.getByRole('button', { name: /i'll do this/i }).first().click();
+    await expect(page.getByRole('button', { name: /applied/i }).first()).toBeDisabled();
+
+    await page.goto('/consumer/settings');
+    await expect(page.getByRole('link', { name: /view privacy policy/i })).toHaveAttribute('href', '/privacy');
+    await expect(page.getByRole('link', { name: /request data deletion/i })).toHaveAttribute('href', '/account-deletion');
+
     // RBAC checks: Consumer must be redirected away from higher-privilege portals
     for (const restricted of ['/utility', '/admin', '/super-admin']) {
       await page.goto(restricted);

@@ -1,52 +1,63 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BarChartComponent, AreaChartComponent } from '@/components/charts/Charts';
-import { Calendar, Download, Filter } from 'lucide-react';
+import { AreaChartComponent } from '@/components/charts/Charts';
+import { Download } from 'lucide-react';
 
 export default function UsageHistoryPage() {
   const [timeRange, setTimeRange] = useState<'day' | 'week' | 'month' | 'year'>('week');
 
-  // Generate mock data based on selected time range
-  const generateData = () => {
+  // Deterministic preview data keyed by period to prevent SSR/client hydration mismatches
+  const chartData = useMemo(() => {
+    const wave = (idx: number, base: number, amp: number, dec: number) =>
+      Number((base + Math.abs(Math.sin(idx * 1.37)) * amp).toFixed(dec));
     switch (timeRange) {
       case 'day':
         return Array.from({ length: 24 }).map((_, i) => ({
           label: `${i}:00`,
-          usage: Number((Math.random() * 3 + 1).toFixed(2)),
-          previous: Number((Math.random() * 3 + 1).toFixed(2)),
+          usage: wave(i + 1, 1.1, 2.4, 2),
+          previous: wave(i + 5, 1.0, 2.3, 2),
         }));
       case 'week':
-        return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => ({
+        return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => ({
           label: day,
-          usage: Number((Math.random() * 20 + 15).toFixed(1)),
-          previous: Number((Math.random() * 20 + 15).toFixed(1)),
+          usage: wave(i + 2, 15, 18, 1),
+          previous: wave(i + 6, 14, 17, 1),
         }));
       case 'month':
         return Array.from({ length: 30 }).map((_, i) => ({
           label: `Day ${i + 1}`,
-          usage: Number((Math.random() * 20 + 15).toFixed(1)),
-          previous: Number((Math.random() * 20 + 15).toFixed(1)),
+          usage: wave(i + 3, 15, 19, 1),
+          previous: wave(i + 9, 15, 18, 1),
         }));
       case 'year':
-        return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map(month => ({
+        return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, i) => ({
           label: month,
-          usage: Number((Math.random() * 600 + 400).toFixed(0)),
-          previous: Number((Math.random() * 600 + 400).toFixed(0)),
+          usage: wave(i + 4, 410, 520, 0),
+          previous: wave(i + 11, 395, 500, 0),
         }));
       default:
         return [];
     }
-  };
-
-  const chartData = generateData();
+  }, [timeRange]);
 
   const totalUsage = chartData.reduce((acc, curr) => acc + curr.usage, 0);
   const previousUsage = chartData.reduce((acc, curr) => acc + curr.previous, 0);
-  const percentChange = ((totalUsage - previousUsage) / previousUsage) * 100;
+  const percentChange = previousUsage > 0 ? ((totalUsage - previousUsage) / previousUsage) * 100 : 0;
+
+  const handleExportCsv = () => {
+    const rows = ['Period,Current (kWh),Previous (kWh)', ...chartData.map((d) => `${d.label},${d.usage},${d.previous}`)];
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `powerguard-usage-${timeRange}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="space-y-6">
@@ -117,8 +128,9 @@ export default function UsageHistoryPage() {
             <CardDescription>Current vs Previous Period (kWh)</CardDescription>
           </div>
           <div className="flex items-center gap-2 hidden sm:flex">
-             <Button variant="outline" size="icon" className="h-8 w-8"><Filter className="h-4 w-4" /></Button>
-             <Button variant="outline" size="sm" className="h-8 gap-2"><Download className="h-4 w-4" /> Export</Button>
+             <Button variant="outline" size="sm" className="h-8 gap-2" onClick={handleExportCsv}>
+               <Download className="h-4 w-4" /> Export
+             </Button>
           </div>
         </CardHeader>
         <CardContent>

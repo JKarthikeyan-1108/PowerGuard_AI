@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Zap, Bell, Shield, Smartphone, Mail, Settings2 } from 'lucide-react';
+import { Zap, Bell, Shield, Smartphone } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function SettingsPage() {
   const [emailAlerts, setEmailAlerts] = useState(true);
@@ -103,7 +105,13 @@ export default function SettingsPage() {
                   <h4 className="font-bold text-lg">Standard Flat Rate</h4>
                   <p className="text-sm text-muted-foreground mt-1">You are currently on a fixed rate of $0.12/kWh.</p>
                 </div>
-                <Button variant="outline" className="shrink-0 bg-background">Change Plan</Button>
+                <Button
+                  variant="outline"
+                  className="shrink-0 bg-background"
+                  onClick={() => toast.info('Tariff plan switch requests are processed through your utility provider.')}
+                >
+                  Change Plan
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -127,7 +135,11 @@ export default function SettingsPage() {
                  <p className="text-xs text-muted-foreground mt-2">Added: Jan 15, 2026</p>
               </div>
               
-              <Button variant="outline" className="w-full border-dashed">
+              <Button
+                variant="outline"
+                className="w-full border-dashed"
+                onClick={() => toast.info('Contact your utility administrator or scan the meter QR code to link an additional device.')}
+              >
                  + Add Smart Meter
               </Button>
             </CardContent>
@@ -142,10 +154,15 @@ export default function SettingsPage() {
              </CardHeader>
              <CardContent className="space-y-4 text-sm">
                 <p className="text-muted-foreground">Manage how your data is used for AI recommendations.</p>
-                <Button variant="link" className="p-0 h-auto text-primary">View Privacy Policy</Button>
-                <Button variant="destructive" className="w-full bg-destructive/10 text-destructive hover:bg-destructive hover:text-white border-0">
-                   Request Data Deletion
-                </Button>
+                <Link href="/privacy" className="inline-block text-sm font-medium text-primary hover:underline">
+                  View Privacy Policy
+                </Link>
+                <Link
+                  href="/account-deletion"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-md bg-destructive/10 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive hover:text-white"
+                >
+                  Request Data Deletion
+                </Link>
              </CardContent>
           </Card>
         </div>

@@ -54,7 +54,7 @@ export class IntegrationController {
       }
 
       // In a real implementation, this would rapidly ingest bulk telemetry arrays from SCADA RTUs
-      const { data } = req.body;
+      const { data } = req.body ?? {};
       logger.info(`Received SCADA telemetry batch for tenant ${req.tenantId}. Items: ${data?.length || 0}`);
       
       res.status(202).json({ success: true, message: 'Telemetry accepted for processing' });

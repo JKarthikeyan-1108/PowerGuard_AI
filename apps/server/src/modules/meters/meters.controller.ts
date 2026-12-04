@@ -33,7 +33,7 @@ export class MetersController {
 
   async ingestReading(req: any, res: Response, next: NextFunction) {
     try {
-      const { serialNumber, value, voltage, current, powerFactor, frequency, timestamp } = req.body;
+      const { serialNumber, value, voltage, current, powerFactor, frequency, timestamp } = req.body ?? {};
       if (!serialNumber || value === undefined) {
         res.status(400).json({ success: false, error: 'serialNumber and value are required' });
         return;
