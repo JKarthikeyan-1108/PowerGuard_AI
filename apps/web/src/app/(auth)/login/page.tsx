@@ -290,11 +290,11 @@ export default function LoginPage() {
         {/* Animated PowerGuard Splash Emblem */}
         <div className="flex flex-col items-center mb-5">
           <div
-            className="flex flex-col items-center justify-center rounded-2xl px-6 py-4 shadow-xl shadow-[#081526]/20 border border-[#1E3A5F]/40"
+            className="flex flex-col items-center justify-center rounded-2xl px-7 py-4 shadow-xl shadow-[#081526]/25 border border-[#1E3A5F]/40"
             style={{ background: 'linear-gradient(180deg, #081526 0%, #1D2D42 100%)' }}
           >
-            <PowerGuardBrand size="lg" animated />
-            <span className="mt-2.5 text-xs font-bold uppercase tracking-[0.32em] text-white">
+            <PowerGuardBrand size="lg" animated framed={false} />
+            <span className="mt-2 text-xs font-bold uppercase tracking-[0.32em] text-white">
               POWERGUARD
             </span>
           </div>

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 interface PowerGuardBrandProps {
   size?: 'sm' | 'md' | 'lg';
   animated?: boolean;
+  framed?: boolean;
   showWordmark?: boolean;
   showTagline?: boolean;
   className?: string;
@@ -26,6 +27,7 @@ const SIZES = {
 export function PowerGuardBrand({
   size = 'md',
   animated = false,
+  framed = true,
   showWordmark = false,
   showTagline = false,
   className,
@@ -35,10 +37,11 @@ export function PowerGuardBrand({
   const mark = (
     <div
       className={cn(
-        'relative flex shrink-0 items-center justify-center rounded-2xl border border-white/10 shadow-lg shadow-[#071425]/40 overflow-hidden',
+        'relative flex shrink-0 items-center justify-center overflow-hidden',
+        framed && 'rounded-2xl border border-white/10 shadow-lg shadow-[#071425]/40',
         dim.box
       )}
-      style={{ background: 'linear-gradient(180deg, #081526 0%, #1C2D42 100%)' }}
+      style={framed ? { background: 'linear-gradient(180deg, #081526 0%, #1C2D42 100%)' } : undefined}
     >
       {animated ? (
         <motion.div

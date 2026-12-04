@@ -103,7 +103,7 @@ export function CookieConsent() {
             className="fixed bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-auto sm:max-w-md z-[100] pointer-events-none"
           >
             <div>
-              <div className="pointer-events-auto relative overflow-hidden rounded-2xl border border-border/50 bg-card/95 backdrop-blur-xl shadow-2xl shadow-black/20">
+              <div className="pointer-events-auto relative overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0B172A]/95 text-slate-100 backdrop-blur-xl shadow-2xl shadow-black/40">
                 {/* Subtle gradient accent */}
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
 
