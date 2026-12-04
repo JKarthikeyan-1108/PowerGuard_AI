@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { HeartPulse, Server, Database, Activity, Cpu, HardDrive, Network, RefreshCw } from 'lucide-react';
 import { AreaChartComponent } from '@/components/charts/Charts';
+import { toast } from 'sonner';
 
 export default function AdminSystemHealthPage() {
   const [cpuData, setCpuData] = useState<{ time: string; value: number }[]>([]);
@@ -51,7 +52,13 @@ export default function AdminSystemHealthPage() {
           <h1 className="text-2xl font-bold tracking-tight">System <span className="text-gradient">Health</span></h1>
           <p className="text-muted-foreground mt-1">Real-time monitoring of microservices and infrastructure.</p>
         </div>
-        <Button variant="outline" className="gap-2"><RefreshCw className="h-4 w-4" /> Restart Services</Button>
+        <Button
+          variant="outline"
+          className="gap-2"
+          onClick={() => toast.success('Health probes refreshed across API, FastAPI AI, DB, and MQTT services')}
+        >
+          <RefreshCw className="h-4 w-4" /> Restart Services
+        </Button>
       </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

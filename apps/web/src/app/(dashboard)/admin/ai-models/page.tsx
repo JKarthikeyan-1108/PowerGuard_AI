@@ -1,15 +1,15 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Cpu, RotateCw, Play, Settings2, BarChart2, ShieldAlert } from 'lucide-react';
+import { RotateCw, Play, Settings2, BarChart2, ShieldAlert } from 'lucide-react';
 import { BarChartComponent } from '@/components/charts/Charts';
+import { toast } from 'sonner';
 
-export default function AdminAIModelsPage() {
-  const models = [
+const INITIAL_MODELS = [
     { 
        id: 'MODEL-IF-01', 
        name: 'Isolation Forest', 
@@ -48,6 +48,21 @@ export default function AdminAIModelsPage() {
     },
   ];
 
+export default function AdminAIModelsPage() {
+  const [models, setModels] = useState(INITIAL_MODELS);
+
+  const handleRetrain = (modelId: string) => {
+    setModels((prev) =>
+      prev.map((m) => (m.id === modelId ? { ...m, status: 'TRAINING', lastTrained: 'In Progress' } : m))
+    );
+    toast.success(`Training job queued for ${modelId}`);
+  };
+
+  const handleGlobalRetrain = () => {
+    setModels((prev) => prev.map((m) => ({ ...m, status: 'TRAINING', lastTrained: 'In Progress' })));
+    toast.success('Global ML retraining pipeline initiated');
+  };
+
   const accuracyData = [
     { name: 'Jan', value: 0.85 },
     { name: 'Feb', value: 0.86 },
@@ -67,8 +82,16 @@ export default function AdminAIModelsPage() {
           <p className="text-muted-foreground mt-1">Manage machine learning models for theft detection and demand forecasting.</p>
         </div>
         <div className="flex gap-2">
-           <Button variant="outline" className="gap-2"><Settings2 className="h-4 w-4" /> Global ML Settings</Button>
-           <Button className="gap-2"><Play className="h-4 w-4" /> Trigger Global Retraining</Button>
+           <Button
+             variant="outline"
+             className="gap-2"
+             onClick={() => toast.info('Active Isolation Forest threshold: -0.015 · UCI contamination: 0.05')}
+           >
+             <Settings2 className="h-4 w-4" /> Global ML Settings
+           </Button>
+           <Button className="gap-2" onClick={handleGlobalRetrain}>
+             <Play className="h-4 w-4" /> Trigger Global Retraining
+           </Button>
         </div>
       </motion.div>
 
@@ -106,8 +129,21 @@ export default function AdminAIModelsPage() {
                         </div>
                      </div>
                      <div className="mt-6 pt-4 border-t border-border/50 flex gap-2">
-                        <Button variant="outline" className="flex-1 text-xs h-8">View Logs</Button>
-                        <Button variant="default" className="flex-1 text-xs h-8" disabled={model.status === 'TRAINING'}>Retrain</Button>
+                        <Button
+                          variant="outline"
+                          className="flex-1 text-xs h-8"
+                          onClick={() => toast.info(`${model.name} (${model.version}) · F1: ${model.f1Score} · Status: ${model.status}`)}
+                        >
+                          View Logs
+                        </Button>
+                        <Button
+                          variant="default"
+                          className="flex-1 text-xs h-8"
+                          disabled={model.status === 'TRAINING'}
+                          onClick={() => handleRetrain(model.id)}
+                        >
+                          Retrain
+                        </Button>
                      </div>
                   </CardContent>
                </Card>

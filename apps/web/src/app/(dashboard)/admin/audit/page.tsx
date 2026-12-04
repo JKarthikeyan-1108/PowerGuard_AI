@@ -7,9 +7,15 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Search, Filter, Download, Calendar, ShieldAlert, CheckCircle2, Info } from 'lucide-react';
+import { toast } from 'sonner';
+import { downloadCsv } from '@/lib/utils';
+
+const SEVERITY_CYCLE = ['ALL', 'CRITICAL', 'WARNING', 'INFO'] as const;
 
 export default function AdminAuditLogsPage() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [severityFilter, setSeverityFilter] = useState<(typeof SEVERITY_CYCLE)[number]>('ALL');
+  const [recentOnly, setRecentOnly] = useState(false);
 
   const logs = [
     { id: 'LOG-9921', timestamp: '2026-08-04 10:23:45', user: 'Alice Admin', action: 'SYSTEM_SETTINGS_UPDATE', resource: '/api/config/smtp', status: 'SUCCESS', severity: 'INFO' },
@@ -21,11 +27,29 @@ export default function AdminAuditLogsPage() {
     { id: 'LOG-9915', timestamp: '2026-08-01 16:45:22', user: 'Charlie Consumer', action: 'PASSWORD_RESET', resource: 'U-003', status: 'SUCCESS', severity: 'INFO' },
   ];
 
-  const filteredLogs = logs.filter(l => 
-    l.action.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    l.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    l.resource.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredLogs = logs.filter((l) => {
+    const matchesQuery =
+      l.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      l.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      l.resource.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSeverity = severityFilter === 'ALL' || l.severity === severityFilter;
+    const matchesDate = !recentOnly || l.timestamp >= '2026-08-03';
+    return matchesQuery && matchesSeverity && matchesDate;
+  });
+
+  const handleCycleSeverity = () => {
+    const next = SEVERITY_CYCLE[(SEVERITY_CYCLE.indexOf(severityFilter) + 1) % SEVERITY_CYCLE.length];
+    setSeverityFilter(next);
+  };
+
+  const handleExportCsv = () => {
+    downloadCsv(
+      'powerguard-audit-logs.csv',
+      ['ID', 'Timestamp', 'Actor', 'Action', 'Resource', 'Status', 'Severity'],
+      filteredLogs.map((l) => [l.id, l.timestamp, l.user, l.action, l.resource, l.status, l.severity])
+    );
+    toast.success(`Exported ${filteredLogs.length} audit log entries`);
+  };
 
   const getSeverityIcon = (severity: string) => {
     switch(severity) {
@@ -49,8 +73,16 @@ export default function AdminAuditLogsPage() {
           <p className="text-muted-foreground mt-1">Immutable record of system events, security alerts, and user actions.</p>
         </div>
         <div className="flex gap-2">
-           <Button variant="outline" className="gap-2"><Calendar className="h-4 w-4" /> Date Range</Button>
-           <Button className="gap-2"><Download className="h-4 w-4" /> Export CSV</Button>
+           <Button
+             variant={recentOnly ? 'secondary' : 'outline'}
+             className="gap-2"
+             onClick={() => setRecentOnly((prev) => !prev)}
+           >
+             <Calendar className="h-4 w-4" /> {recentOnly ? 'Last 48h' : 'Date Range'}
+           </Button>
+           <Button className="gap-2" onClick={handleExportCsv}>
+             <Download className="h-4 w-4" /> Export CSV
+           </Button>
         </div>
       </motion.div>
 
@@ -69,7 +101,19 @@ export default function AdminAuditLogsPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <Button variant="outline" size="icon" className="h-9 w-9 shrink-0"><Filter className="h-4 w-4" /></Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 shrink-0"
+                onClick={handleCycleSeverity}
+                aria-label={`Filter audit logs by severity: ${severityFilter}`}
+                title={`Severity: ${severityFilter}`}
+              >
+                <Filter className="h-4 w-4" />
+              </Button>
+              {severityFilter !== 'ALL' && (
+                <Badge variant="secondary" className="text-[10px] uppercase">{severityFilter}</Badge>
+              )}
             </div>
           </div>
         </CardHeader>

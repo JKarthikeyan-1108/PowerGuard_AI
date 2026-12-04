@@ -2,16 +2,14 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Search, Filter, MoreHorizontal, UserPlus, Shield, UserCog, User } from 'lucide-react';
+import { toast } from 'sonner';
 
-export default function AdminUsersPage() {
-  const [searchTerm, setSearchTerm] = useState('');
-
-  const users = [
+const INITIAL_USERS = [
     { id: 'U-001', name: 'Alice Admin', email: 'alice@powerguard.com', role: 'ADMIN', status: 'ACTIVE', lastLogin: '10 mins ago' },
     { id: 'U-002', name: 'Bob Officer', email: 'bob@powerguard.com', role: 'UTILITY_OFFICER', status: 'ACTIVE', lastLogin: '1 hour ago' },
     { id: 'U-003', name: 'Charlie Consumer', email: 'charlie@gmail.com', role: 'CONSUMER', status: 'ACTIVE', lastLogin: 'Yesterday' },
@@ -20,10 +18,34 @@ export default function AdminUsersPage() {
     { id: 'U-006', name: 'Frank Admin', email: 'frank@powerguard.com', role: 'ADMIN', status: 'ACTIVE', lastLogin: '5 mins ago' },
   ];
 
-  const filteredUsers = users.filter(u => 
-    u.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    u.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+const ROLE_CYCLE = ['ALL', 'ADMIN', 'UTILITY_OFFICER', 'CONSUMER'] as const;
+
+export default function AdminUsersPage() {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState<(typeof ROLE_CYCLE)[number]>('ALL');
+  const [users, setUsers] = useState(INITIAL_USERS);
+
+  const filteredUsers = users.filter((u) => {
+    const matchesSearch =
+      u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      u.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
+    return matchesSearch && matchesRole;
+  });
+
+  const handleCycleRole = () => {
+    const next = ROLE_CYCLE[(ROLE_CYCLE.indexOf(roleFilter) + 1) % ROLE_CYCLE.length];
+    setRoleFilter(next);
+  };
+
+  const handleToggleUserStatus = (id: string) => {
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === id ? { ...u, status: u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' } : u
+      )
+    );
+    toast.success('Updated user status');
+  };
 
   const getRoleBadge = (role: string) => {
     switch(role) {
@@ -40,7 +62,12 @@ export default function AdminUsersPage() {
           <h1 className="text-2xl font-bold tracking-tight">User <span className="text-gradient">Management</span></h1>
           <p className="text-muted-foreground mt-1">Manage RBAC roles and platform access.</p>
         </div>
-        <Button className="gap-2"><UserPlus className="h-4 w-4" /> Invite User</Button>
+        <Button
+          className="gap-2"
+          onClick={() => toast.info('Send user invitations via the /register onboarding flow or backend /api/users API.')}
+        >
+          <UserPlus className="h-4 w-4" /> Invite User
+        </Button>
       </motion.div>
 
       <Card>
@@ -58,7 +85,19 @@ export default function AdminUsersPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <Button variant="outline" size="icon" className="h-9 w-9 shrink-0"><Filter className="h-4 w-4" /></Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 shrink-0"
+                onClick={handleCycleRole}
+                aria-label={`Filter users by role: ${roleFilter}`}
+                title={`Role: ${roleFilter}`}
+              >
+                <Filter className="h-4 w-4" />
+              </Button>
+              {roleFilter !== 'ALL' && (
+                <Badge variant="secondary" className="text-[10px] uppercase">{roleFilter}</Badge>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -89,7 +128,14 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-6 py-4 text-muted-foreground">{user.lastLogin}</td>
                     <td className="px-6 py-4 text-right">
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => handleToggleUserStatus(user.id)}
+                        title={`Toggle status (${user.status})`}
+                        aria-label={`Toggle status for ${user.name}`}
+                      >
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </td>

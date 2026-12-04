@@ -2,15 +2,19 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Search, Filter, MoreHorizontal, FileDown, CheckCircle2, AlertTriangle, Ban } from 'lucide-react';
-import type { ConsumerProfile } from '@/types';
+import { toast } from 'sonner';
+import { downloadCsv } from '@/lib/utils';
+
+const STATUS_CYCLE = ['ALL', 'ACTIVE', 'FLAGGED', 'SUSPENDED'] as const;
 
 export default function UtilityConsumersPage() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<(typeof STATUS_CYCLE)[number]>('ALL');
 
   // Mock data for consumers
   const consumers = [
@@ -23,10 +27,27 @@ export default function UtilityConsumersPage() {
     { id: 'C-007', name: 'Emily Davis', account: 'ACC-33491', type: 'Residential', status: 'ACTIVE', flags: 0, lastReading: '45 mins ago', avgUsage: '420 kWh' },
   ];
 
-  const filteredConsumers = consumers.filter(c => 
-    c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    c.account.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredConsumers = consumers.filter((c) => {
+    const matchesSearch =
+      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.account.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const handleExportCsv = () => {
+    downloadCsv(
+      'powerguard-consumers.csv',
+      ['ID', 'Name', 'Account', 'Type', 'Status', 'Avg Usage', 'Flags', 'Last Reading'],
+      filteredConsumers.map((c) => [c.id, c.name, c.account, c.type, c.status, c.avgUsage, c.flags, c.lastReading])
+    );
+    toast.success(`Exported ${filteredConsumers.length} consumer record(s)`);
+  };
+
+  const handleCycleStatus = () => {
+    const next = STATUS_CYCLE[(STATUS_CYCLE.indexOf(statusFilter) + 1) % STATUS_CYCLE.length];
+    setStatusFilter(next);
+  };
 
   const getStatusBadge = (status: string) => {
     switch(status) {
@@ -45,10 +66,12 @@ export default function UtilityConsumersPage() {
           <p className="text-muted-foreground mt-1">View and manage consumers in your jurisdiction.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2">
+          <Button variant="outline" className="gap-2" onClick={handleExportCsv}>
             <FileDown className="h-4 w-4" /> Export CSV
           </Button>
-          <Button>Add Consumer</Button>
+          <Button onClick={() => toast.info('New consumer accounts are onboarded via /register or meter registration')}>
+            Add Consumer
+          </Button>
         </div>
       </motion.div>
 
@@ -67,7 +90,19 @@ export default function UtilityConsumersPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <Button variant="outline" size="icon" className="h-9 w-9 shrink-0"><Filter className="h-4 w-4" /></Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 shrink-0"
+                onClick={handleCycleStatus}
+                aria-label={`Filter consumers by status: ${statusFilter}`}
+                title={`Status: ${statusFilter}`}
+              >
+                <Filter className="h-4 w-4" />
+              </Button>
+              {statusFilter !== 'ALL' && (
+                <Badge variant="secondary" className="text-[10px] uppercase">{statusFilter}</Badge>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -104,7 +139,13 @@ export default function UtilityConsumersPage() {
                     <td className="px-6 py-4">{consumer.avgUsage}</td>
                     <td className="px-6 py-4 text-muted-foreground">{consumer.lastReading}</td>
                     <td className="px-6 py-4 text-right">
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => toast.info(`${consumer.name} (${consumer.account}) · ${consumer.avgUsage} · ${consumer.status}`)}
+                        aria-label={`View summary for ${consumer.name}`}
+                      >
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </td>

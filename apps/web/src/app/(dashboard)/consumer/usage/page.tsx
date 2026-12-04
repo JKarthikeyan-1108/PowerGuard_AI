@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { AreaChartComponent } from '@/components/charts/Charts';
 import { Download } from 'lucide-react';
+import { downloadCsv } from '@/lib/utils';
 
 export default function UsageHistoryPage() {
   const [timeRange, setTimeRange] = useState<'day' | 'week' | 'month' | 'year'>('week');
@@ -49,14 +50,11 @@ export default function UsageHistoryPage() {
   const percentChange = previousUsage > 0 ? ((totalUsage - previousUsage) / previousUsage) * 100 : 0;
 
   const handleExportCsv = () => {
-    const rows = ['Period,Current (kWh),Previous (kWh)', ...chartData.map((d) => `${d.label},${d.usage},${d.previous}`)];
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `powerguard-usage-${timeRange}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(
+      `powerguard-usage-${timeRange}.csv`,
+      ['Period', 'Current (kWh)', 'Previous (kWh)'],
+      chartData.map((d) => [d.label, d.usage, d.previous])
+    );
   };
 
   return (

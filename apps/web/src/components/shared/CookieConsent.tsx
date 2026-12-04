@@ -100,10 +100,10 @@ export function CookieConsent() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed bottom-0 left-0 right-0 z-[100] p-4 sm:p-6"
+            className="fixed bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-auto sm:max-w-md z-[100] pointer-events-none"
           >
-            <div className="mx-auto max-w-4xl">
-              <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/95 backdrop-blur-xl shadow-2xl shadow-black/20">
+            <div>
+              <div className="pointer-events-auto relative overflow-hidden rounded-2xl border border-border/50 bg-card/95 backdrop-blur-xl shadow-2xl shadow-black/20">
                 {/* Subtle gradient accent */}
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
 
@@ -141,7 +141,7 @@ export function CookieConsent() {
                   </div>
 
                   {/* Actions */}
-                  <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:justify-end">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 justify-end">
                     <Button
                       variant="ghost"
                       size="sm"

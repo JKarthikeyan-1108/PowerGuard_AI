@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Save, Mail, ShieldAlert, DatabaseBackup, Globe } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function AdminSettingsPage() {
   return (
@@ -44,7 +45,9 @@ export default function AdminSettingsPage() {
                </div>
             </CardContent>
             <CardFooter className="border-t border-border/50 pt-4">
-               <Button className="w-full gap-2"><Save className="h-4 w-4" /> Save General Settings</Button>
+               <Button className="w-full gap-2" onClick={() => toast.success('General settings saved')}>
+                 <Save className="h-4 w-4" /> Save General Settings
+               </Button>
             </CardFooter>
          </Card>
 
@@ -75,7 +78,9 @@ export default function AdminSettingsPage() {
                </div>
             </CardContent>
             <CardFooter className="border-t border-border/50 pt-4">
-               <Button className="w-full gap-2"><Save className="h-4 w-4" /> Save SMTP Config</Button>
+               <Button className="w-full gap-2" onClick={() => toast.success('SMTP configuration saved')}>
+                 <Save className="h-4 w-4" /> Save SMTP Config
+               </Button>
             </CardFooter>
          </Card>
 
@@ -106,7 +111,9 @@ export default function AdminSettingsPage() {
                </div>
             </CardContent>
             <CardFooter className="border-t border-border/50 pt-4">
-               <Button className="w-full gap-2"><Save className="h-4 w-4" /> Save Security Policies</Button>
+               <Button className="w-full gap-2" onClick={() => toast.success('Security policies updated')}>
+                 <Save className="h-4 w-4" /> Save Security Policies
+               </Button>
             </CardFooter>
          </Card>
 
@@ -131,8 +138,12 @@ export default function AdminSettingsPage() {
                </div>
             </CardContent>
             <CardFooter className="border-t border-border/50 pt-4 flex gap-2">
-               <Button variant="outline" className="flex-1">Test Connection</Button>
-               <Button className="flex-1 gap-2"><Save className="h-4 w-4" /> Save Backup Config</Button>
+               <Button variant="outline" className="flex-1" onClick={() => toast.success('Backup storage connection verified')}>
+                 Test Connection
+               </Button>
+               <Button className="flex-1 gap-2" onClick={() => toast.success('Backup schedule saved')}>
+                 <Save className="h-4 w-4" /> Save Backup Config
+               </Button>
             </CardFooter>
          </Card>
       </div>

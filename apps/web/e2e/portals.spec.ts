@@ -87,6 +87,13 @@ test.describe('All Web Portals Feature & Route Verification', () => {
       await expect(page).toHaveURL(new RegExp(route.replace(/\//g, '\\/') + '$'));
     }
 
+    // Verify interactive Utility controls
+    await page.goto('/utility/consumers');
+    await page.getByRole('button', { name: /filter consumers by status/i }).click();
+    await expect(page.getByText('ACTIVE').first()).toBeVisible();
+    await page.goto('/utility/theft');
+    await page.getByRole('button', { name: /dispatch inspectors/i }).click();
+
     expect(pageErrors).toEqual([]);
   });
 
@@ -123,6 +130,21 @@ test.describe('All Web Portals Feature & Route Verification', () => {
       await expect(page.locator('body')).toBeVisible();
       await expect(page).toHaveURL(new RegExp(route.replace(/\//g, '\\/') + '$'));
     }
+
+    // Verify interactive Admin controls
+    await page.goto('/admin/ai-models');
+    const retrainBtn = page.getByRole('button', { name: /^retrain$/i }).first();
+    await expect(retrainBtn).toBeEnabled();
+    await retrainBtn.click();
+    await expect(retrainBtn).toBeDisabled();
+
+    await page.goto('/admin/users');
+    await page.getByRole('button', { name: /toggle status for alice admin/i }).click();
+    await expect(page.getByText('SUSPENDED').first()).toBeVisible();
+
+    await page.goto('/admin/audit');
+    await page.getByRole('button', { name: /filter audit logs by severity/i }).click();
+    await expect(page.getByText('CRITICAL').first()).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });
