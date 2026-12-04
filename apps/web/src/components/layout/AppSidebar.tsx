@@ -88,20 +88,8 @@ const superAdminMainNav = [
 
 const superAdminMgmtNav: typeof superAdminMainNav = [];
 
-// ── VoltGuard Logo SVG ───────────────────────────────
-const VoltGuardLogo = ({ className }: { className?: string }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-  </svg>
-);
+// ── PowerGuard Brand ─────────────────────────────────
+import { PowerGuardBrand } from '@/components/shared/PowerGuardBrand';
 
 export const AppSidebar: React.FC<SidebarProps> = ({ collapsed, onCollapse, mobileOpen, onMobileClose }) => {
   const { user, logout } = useAuth();
@@ -164,17 +152,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({ collapsed, onCollapse, mobi
           'flex items-center border-b border-white/8 px-4 shrink-0',
           collapsed ? 'justify-center h-16' : 'gap-3 h-[72px]'
         )}>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2F75B5] to-[#00BFFF] shadow-lg shadow-[#2F75B5]/30">
-            <VoltGuardLogo className="h-5 w-5 text-white" />
-          </div>
-          {!collapsed && (
-            <div className="flex flex-col min-w-0">
-              <span className="text-sm font-bold tracking-tight text-white">
-                Volt<span className="bg-gradient-to-r from-[#2F75B5] to-[#20C997] bg-clip-text text-transparent">Guard</span>
-              </span>
-              <span className="text-[10px] text-[#20C997]/80 font-medium truncate">Smart Energy. Secure Future.</span>
-            </div>
-          )}
+          <PowerGuardBrand size="sm" showWordmark={!collapsed} showTagline={!collapsed} />
           {/* Mobile close */}
           <Button variant="ghost" size="icon" className="ml-auto lg:hidden text-white/60 hover:text-white hover:bg-white/10" onClick={onMobileClose}>
             <X className="h-4 w-4" />

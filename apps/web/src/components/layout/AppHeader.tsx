@@ -63,7 +63,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMenuClick }) => {
   const router = useRouter();
   const pathname = usePathname();
 
-  const initials = user ? `${user.firstName[0]}${user.lastName[0]}` : 'VG';
+  const initials = user ? `${user.firstName[0]}${user.lastName[0]}` : 'PG';
   const pageMeta = getPageMeta(pathname);
 
   const [lastUpdated, setLastUpdated] = React.useState('10 sec ago');

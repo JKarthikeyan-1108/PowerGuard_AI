@@ -1,6 +1,8 @@
 import React from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Activity, Shield, Receipt } from 'lucide-react';
+import { PowerGuardBrand } from '@/components/shared/PowerGuardBrand';
 
 const features = [
   {
@@ -35,7 +37,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       {/* Left — Branding Panel */}
       <div
         className="hidden lg:flex lg:w-[50%] xl:w-[48%] relative overflow-hidden flex-col justify-between"
-        style={{ backgroundColor: '#061A33' }}
+        style={{ background: 'linear-gradient(180deg, #071425 0%, #102033 55%, #1D2D42 100%)' }}
       >
         {/* Subtle grid pattern overlay */}
         <div className="absolute inset-0 opacity-[0.04]">
@@ -54,32 +56,14 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="absolute bottom-1/3 right-10 w-64 h-64 bg-[#20C997]/8 rounded-full blur-[80px]" />
 
         <div className="relative z-10 flex flex-col h-full px-10 xl:px-14 pt-10 pb-8">
-          {/* Logo */}
-          <div className="flex items-center gap-3 mb-12">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#2F75B5] to-[#00BFFF] shadow-lg shadow-[#2F75B5]/30">
-              <svg
-                className="h-6 w-6 text-white"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-              </svg>
-            </div>
-            <div>
-              <span className="text-2xl font-bold text-white tracking-tight">
-                Volt
-                <span className="bg-gradient-to-r from-[#2F75B5] to-[#20C997] bg-clip-text text-transparent">
-                  Guard
-                </span>
-              </span>
-              <p className="text-xs text-[#20C997] font-medium tracking-wide mt-0.5">
-                Smart Energy. Secure Future.
-              </p>
-            </div>
+          {/* Top Branding & Auth Navigation */}
+          <div className="flex items-center justify-between gap-4 mb-10">
+            <PowerGuardBrand size="md" animated showWordmark showTagline />
+            <nav className="flex items-center gap-4 text-xs font-medium text-white/70">
+              <Link href="/login" className="hover:text-white transition-colors">Sign In</Link>
+              <Link href="/register" className="hover:text-white transition-colors">Register</Link>
+              <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
+            </nav>
           </div>
 
           {/* Main heading */}
@@ -124,7 +108,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <div className="relative w-full h-[200px] xl:h-[240px]">
               <Image
                 src="/iot-illustration.jpg"
-                alt="VoltGuard IoT System - ESP32, PZEM-004T, CT Sensor, Cloud Dashboard"
+                alt="PowerGuard IoT System - ESP32, PZEM-004T, CT Sensor, Cloud Dashboard"
                 fill
                 className="object-contain object-bottom"
                 priority
@@ -133,9 +117,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
 
           {/* Footer */}
-          <p className="text-[11px] text-white/25 mt-6">
-            © {new Date().getFullYear()} VoltGuard. All rights reserved.
-          </p>
+          <div className="flex items-center justify-between text-[11px] text-white/40 mt-6">
+            <span>© {new Date().getFullYear()} PowerGuard. All rights reserved.</span>
+            <Link href="/account-deletion" className="hover:text-white/70 transition-colors">
+              Data Deletion
+            </Link>
+          </div>
         </div>
       </div>
 

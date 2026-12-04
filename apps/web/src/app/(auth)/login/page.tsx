@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
+import { GoogleOAuthProvider } from '@react-oauth/google';
+import { PowerGuardBrand } from '@/components/shared/PowerGuardBrand';
 
 // ── Zod Schemas ──────────────────────────────────────────
 const emailLoginSchema = z.object({
@@ -272,25 +273,30 @@ export default function LoginPage() {
         transition={{ duration: 0.4, ease: 'easeOut' }}
         className="w-full"
       >
-        {/* Mobile branding */}
-        <div className="flex items-center gap-2.5 mb-6 lg:hidden">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#2F75B5] to-[#00BFFF] shadow-md">
-            <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-            </svg>
+        {/* Mobile branding & navigation */}
+        <div className="flex items-center justify-between gap-3 mb-6 lg:hidden">
+          <div className="flex items-center gap-2.5">
+            <PowerGuardBrand size="sm" animated />
+            <span className="text-lg font-bold tracking-[0.14em] uppercase text-[#0B1A2D]">
+              POWER<span className="text-[#2F75B5]">GUARD</span>
+            </span>
           </div>
-          <span className="text-xl font-bold text-[#1F2937]">
-            Power<span className="text-[#2F75B5]">Guard</span>
-          </span>
+          <nav className="flex items-center gap-3 text-xs font-medium text-gray-500">
+            <Link href="/register" className="hover:text-[#0F4C81]">Register</Link>
+            <Link href="/privacy" className="hover:text-[#0F4C81]">Privacy</Link>
+          </nav>
         </div>
 
-        {/* Icon */}
-        <div className="flex justify-center mb-5">
-          <div className="relative">
-            <div className="flex h-[72px] w-[72px] items-center justify-center rounded-2xl bg-gradient-to-br from-[#0F4C81] to-[#2F75B5] shadow-xl shadow-[#0F4C81]/30">
-              <Shield className="h-8 w-8 text-white" />
-            </div>
-            <div className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-emerald-400 border-2 border-white animate-pulse" />
+        {/* Animated PowerGuard Splash Emblem */}
+        <div className="flex flex-col items-center mb-5">
+          <div
+            className="flex flex-col items-center justify-center rounded-2xl px-6 py-4 shadow-xl shadow-[#081526]/20 border border-[#1E3A5F]/40"
+            style={{ background: 'linear-gradient(180deg, #081526 0%, #1D2D42 100%)' }}
+          >
+            <PowerGuardBrand size="lg" animated />
+            <span className="mt-2.5 text-xs font-bold uppercase tracking-[0.32em] text-white">
+              POWERGUARD
+            </span>
           </div>
         </div>
 
@@ -426,6 +432,28 @@ export default function LoginPage() {
                     <><ArrowRight className="h-4 w-4" /> Sign In</>
                   )}
                 </button>
+
+                {/* Demo Portal Quick-Fill */}
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
+                  <span className="text-gray-400">Demo fill:</span>
+                  {[
+                    { label: 'Consumer', email: 'consumer@powerguard.io', pass: 'password123' },
+                    { label: 'Utility', email: 'utility@powerguard.io', pass: 'password123' },
+                    { label: 'Admin', email: 'admin@powerguard.io', pass: 'admin123' },
+                  ].map((demo) => (
+                    <button
+                      key={demo.label}
+                      type="button"
+                      onClick={() => {
+                        emailForm.setValue('email', demo.email);
+                        emailForm.setValue('password', demo.pass);
+                      }}
+                      className="rounded-md border border-gray-200 bg-gray-50 px-2.5 py-1 font-medium text-gray-600 hover:border-[#2F75B5] hover:text-[#0F4C81] transition-colors"
+                    >
+                      {demo.label}
+                    </button>
+                  ))}
+                </div>
               </form>
             </motion.div>
           )}

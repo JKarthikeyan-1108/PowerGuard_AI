@@ -6,10 +6,13 @@ test('login page has title and login form', async ({ page }) => {
   // Expect a title "to contain" a substring.
   await expect(page).toHaveTitle(/PowerGuard/);
 
-  // Expect the email and password fields to be visible
+  // Expect PowerGuard branding, navigation links, and form fields to be visible
+  await expect(page.getByAltText('PowerGuard Emblem').first()).toBeVisible();
+  await expect(page.getByText(/VoltGuard/i)).toHaveCount(0);
   await expect(page.getByLabel(/email/i)).toBeVisible();
   await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Consumer' })).toBeVisible();
 });
 
 test('shows error on invalid credentials', async ({ page }) => {
