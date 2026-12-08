@@ -59,7 +59,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {/* Top Branding & Auth Navigation */}
           <div className="flex items-center justify-between gap-4 mb-10">
             <PowerGuardBrand size="md" animated showWordmark showTagline />
-            <nav className="flex items-center gap-4 text-xs font-medium text-white/70">
+            <nav className="flex items-center gap-4 text-xs font-medium text-white/80">
               <Link href="/login" className="hover:text-white transition-colors">Sign In</Link>
               <Link href="/register" className="hover:text-white transition-colors">Register</Link>
               <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
@@ -73,7 +73,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               <br />
               Monitoring & Theft Detection
             </h1>
-            <p className="mt-4 text-[15px] text-white/50 leading-relaxed max-w-md">
+            <p className="mt-4 text-[15px] text-white/75 leading-relaxed max-w-md">
               Real-time energy monitoring, intelligent analytics, and automated
               alerts for a smarter and safer power ecosystem.
             </p>
@@ -95,7 +95,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                   <p className="text-sm font-semibold text-white">
                     {feature.label}
                   </p>
-                  <p className="text-xs text-white/40 mt-0.5">
+                  <p className="text-xs text-white/65 mt-0.5">
                     {feature.desc}
                   </p>
                 </div>
@@ -117,7 +117,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between text-[11px] text-white/40 mt-6">
+          <div className="flex items-center justify-between text-[11px] text-white/65 mt-6">
             <span>© {new Date().getFullYear()} PowerGuard. All rights reserved.</span>
             <Link href="/account-deletion" className="hover:text-white/70 transition-colors">
               Data Deletion

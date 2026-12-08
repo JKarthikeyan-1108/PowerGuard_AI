@@ -22,7 +22,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import { PowerGuardBrand } from '@/components/shared/PowerGuardBrand';
 
 // ── Zod Schemas ──────────────────────────────────────────
@@ -43,8 +42,6 @@ type EmailLoginForm = z.infer<typeof emailLoginSchema>;
 type PhoneForm = z.infer<typeof phoneSchema>;
 
 // ── Helpers ──────────────────────────────────────────────
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
-
 function getRoleRoute(role: string): string {
   switch (role) {
     case 'SUPER_ADMIN': return '/super-admin';
@@ -167,27 +164,9 @@ export default function LoginPage() {
       toast.success(`Welcome back, ${user.firstName}!`);
       router.push(callbackUrl || getRoleRoute(user.role));
     } catch (error: any) {
-      const msg = error?.response?.data?.error || 'Invalid email or password';
+      const msg = error?.response?.data?.error || error?.message || 'Invalid email or password';
       toast.error(msg);
       emailForm.setError('password', { message: msg });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // ── Google Login ─────────────────────────────────────
-  const handleGoogleSuccess = async (credentialResponse: any) => {
-    if (!credentialResponse.credential) {
-      toast.error('No credential received from Google');
-      return;
-    }
-    setIsLoading(true);
-    try {
-      const user = await loginWithGoogle(credentialResponse.credential);
-      toast.success(`Welcome, ${user.firstName}!`);
-      router.push(callbackUrl || getRoleRoute(user.role));
-    } catch (error: any) {
-      toast.error(error?.response?.data?.error || 'Google authentication failed');
     } finally {
       setIsLoading(false);
     }
@@ -208,7 +187,7 @@ export default function LoginPage() {
       startResend();
       toast.success('OTP sent to your phone');
     } catch (error: any) {
-      toast.error(error?.response?.data?.error || 'Failed to send OTP');
+      toast.error(error?.response?.data?.error || error?.message || 'Failed to send OTP');
     } finally {
       setIsLoading(false);
     }
@@ -225,7 +204,7 @@ export default function LoginPage() {
       toast.success(`Welcome, ${user.firstName}!`);
       router.push(callbackUrl || getRoleRoute(user.role));
     } catch (error: any) {
-      toast.error(error?.response?.data?.error || 'Invalid or expired OTP');
+      toast.error(error?.response?.data?.error || error?.message || 'Invalid or expired OTP');
       setOtpValue('');
     } finally {
       setIsLoading(false);
@@ -240,14 +219,12 @@ export default function LoginPage() {
       startResend();
       setOtpValue('');
       toast.success('New OTP sent');
-    } catch {
-      toast.error('Failed to resend OTP');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || error?.message || 'Failed to resend OTP');
     } finally {
       setIsLoading(false);
     }
   };
-
-  const isGoogleConfigured = GOOGLE_CLIENT_ID.length > 10;
 
   // ── Tab Data ─────────────────────────────────────────
   const tabs: { id: AuthTab; label: string; icon: React.ReactNode }[] = [
@@ -266,7 +243,6 @@ export default function LoginPage() {
   ];
 
   return (
-    <GoogleOAuthProvider clientId={isGoogleConfigured ? GOOGLE_CLIENT_ID : 'placeholder'}>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -654,10 +630,9 @@ export default function LoginPage() {
         </Link>
 
         {/* Footer (mobile only) */}
-        <p className="text-center text-[11px] text-gray-300 mt-7 lg:hidden">
+        <p className="text-center text-[11px] text-gray-500 mt-7 lg:hidden">
           © {new Date().getFullYear()} PowerGuard. All rights reserved.
         </p>
       </motion.div>
-    </GoogleOAuthProvider>
   );
 }

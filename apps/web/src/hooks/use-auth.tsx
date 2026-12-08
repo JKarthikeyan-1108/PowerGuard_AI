@@ -424,12 +424,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           recaptchaVerifierRef.current = null;
         }
-        // Fallback for development if SMS quota / phone auth isn't enabled yet
-        return { success: true, message: `Demo OTP sent to ${formattedPhone} (use 123456)` };
+        const code = err?.code || '';
+        if (code === 'auth/invalid-phone-number') {
+          throw new Error('Invalid phone number. Include country code (e.g. +919876543210).');
+        }
+        if (code === 'auth/too-many-requests' || code === 'auth/quota-exceeded') {
+          throw new Error('Too many OTP requests. Please wait before trying again.');
+        }
+        if (code === 'auth/operation-not-allowed') {
+          throw new Error('Phone authentication is not enabled in Firebase Console.');
+        }
+        if (code === 'auth/network-request-failed') {
+          throw new Error('Network unavailable. Check your internet connection and try again.');
+        }
+        throw new Error(err?.message || 'Failed to send verification OTP.');
       }
     }
 
-    return { success: true, message: `Demo OTP sent to ${formattedPhone} (use 123456)` };
+    if (process.env.NODE_ENV !== 'production') {
+      return { success: true, message: `Demo OTP sent to ${formattedPhone} (use 123456)` };
+    }
+    throw new Error('Phone authentication service is not configured.');
   }, []);
 
   // ── 4. Phone Authentication (Verify OTP) ────────────────
@@ -473,8 +488,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // Demo phone verification fallback
-    if (code === '123456' || code.length === 6) {
+    // Demo phone verification fallback (non-production only when Firebase Phone Auth isn't active)
+    if (!isFirebaseConfigured && process.env.NODE_ENV !== 'production' && code === '123456') {
       const phoneUser: User = {
         id: `usr-ph-${Date.now()}`,
         email: `consumer-${formattedPhone.slice(-4)}@powerguard.io`,
@@ -493,7 +508,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return phoneUser;
     }
 
-    throw new Error('Invalid OTP code. For demo mode, please enter 123456.');
+    throw new Error(
+      isFirebaseConfigured
+        ? 'Please request an OTP first or enter a valid 6-digit verification code.'
+        : 'Invalid OTP code. For demo mode, please enter 123456.'
+    );
   }, []);
 
   // ── 5. User Registration ────────────────────────────────

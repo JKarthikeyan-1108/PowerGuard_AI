@@ -1,10 +1,13 @@
 package com.powerguard.app.ui.auth;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -60,6 +63,9 @@ public class LoginFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(AuthViewModel.class);
+        if (savedInstanceState == null) {
+            viewModel.clearAuthState();
+        }
 
         viewModel.getAuthState().observe(getViewLifecycleOwner(), resource -> {
             if (resource == null) return;
@@ -83,6 +89,13 @@ public class LoginFragment extends Fragment {
         });
 
         binding.btnSignIn.setOnClickListener(v -> attemptEmailLogin());
+        binding.etPassword.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                attemptEmailLogin();
+                return true;
+            }
+            return false;
+        });
         binding.btnGoogleSignIn.setOnClickListener(v -> launchGoogleSignIn());
         binding.btnPhoneOtp.setOnClickListener(v -> {
             viewModel.clearAuthState();
@@ -116,7 +129,16 @@ public class LoginFragment extends Fragment {
             valid = false;
         }
         if (valid) {
+            hideKeyboard();
             viewModel.login(email, password);
+        }
+    }
+
+    private void hideKeyboard() {
+        if (!isAdded() || binding == null) return;
+        InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(binding.getRoot().getWindowToken(), 0);
         }
     }
 
@@ -206,6 +228,8 @@ public class LoginFragment extends Fragment {
         binding.btnGoogleSignIn.setEnabled(!loading);
         binding.btnPhoneOtp.setEnabled(!loading);
         binding.btnDemoPreview.setEnabled(!loading);
+        binding.btnForgotPassword.setEnabled(!loading);
+        binding.btnGoRegister.setEnabled(!loading);
     }
 
     private void showError(@Nullable String message) {
