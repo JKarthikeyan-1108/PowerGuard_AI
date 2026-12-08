@@ -3,13 +3,19 @@ package com.powerguard.app.data.api;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GetTokenResult;
 import com.google.gson.Gson;
+import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.local.SecureSessionManager;
 import com.powerguard.app.utils.Constants;
 
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import okhttp3.Authenticator;
 import okhttp3.MediaType;
@@ -68,6 +74,26 @@ public class TokenAuthenticator implements Authenticator {
             return response.request().newBuilder()
                     .header(Constants.HEADER_AUTHORIZATION, Constants.BEARER_PREFIX + currentAccessToken)
                     .build();
+        }
+
+        if (!sessionManager.isDemoMode() && FirebaseClientProvider.isAvailable()) {
+            FirebaseAuth fbAuth = FirebaseClientProvider.getAuth();
+            FirebaseUser fbUser = fbAuth != null ? fbAuth.getCurrentUser() : null;
+            if (fbUser != null) {
+                try {
+                    GetTokenResult refreshed = Tasks.await(fbUser.getIdToken(true), 15, TimeUnit.SECONDS);
+                    String newIdToken = refreshed != null ? refreshed.getToken() : null;
+                    if (newIdToken != null && !newIdToken.isEmpty()) {
+                        sessionManager.saveTokens(newIdToken, fbUser.getUid());
+                        return response.request().newBuilder()
+                                .header(Constants.HEADER_AUTHORIZATION, Constants.BEARER_PREFIX + newIdToken)
+                                .build();
+                    }
+                } catch (Exception ignored) {
+                    notifySessionExpired();
+                    return null;
+                }
+            }
         }
 
         String refreshToken = sessionManager.getRefreshToken();

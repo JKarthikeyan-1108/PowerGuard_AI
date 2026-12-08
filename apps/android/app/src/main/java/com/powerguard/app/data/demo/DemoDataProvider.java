@@ -60,8 +60,8 @@ public final class DemoDataProvider {
         String first = role == UserRole.ADMIN ? "Grid" : (role == UserRole.UTILITY_OFFICER ? "Priya" : "Aarav");
         String last = role == UserRole.ADMIN ? "Admin" : (role == UserRole.UTILITY_OFFICER ? "Nair" : "Sharma");
         String email = role == UserRole.ADMIN
-                ? "admin.demo@powerguard.sim"
-                : (role == UserRole.UTILITY_OFFICER ? "officer.demo@powerguard.sim" : "consumer.demo@powerguard.sim");
+                ? "admin@powerguard.io"
+                : (role == UserRole.UTILITY_OFFICER ? "utility@powerguard.io" : "consumer@powerguard.io");
         String json = "{"
                 + "\"id\":\"demo-" + roleStr.toLowerCase(Locale.ROOT) + "\","
                 + "\"email\":\"" + email + "\","

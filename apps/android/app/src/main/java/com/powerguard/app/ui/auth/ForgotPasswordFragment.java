@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 
 import com.powerguard.app.R;
+import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.databinding.FragmentForgotPasswordBinding;
 import com.powerguard.app.utils.ValidationUtils;
@@ -41,6 +42,12 @@ public class ForgotPasswordFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(AuthViewModel.class);
+        viewModel.clearActionMessageState();
+
+        if (FirebaseClientProvider.isAvailable()) {
+            binding.tvForgotSubtitle.setText(R.string.auth_forgot_subtitle_firebase);
+            binding.btnHaveResetToken.setVisibility(View.GONE);
+        }
 
         viewModel.getActionMessageState().observe(getViewLifecycleOwner(), resource -> {
             if (resource == null) return;

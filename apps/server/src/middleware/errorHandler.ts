@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import logger from '../config/logger';
+import { isDatabaseUnavailableError } from './firebaseAuth';
 
 export class AppError extends Error {
   public statusCode: number;
@@ -42,6 +43,21 @@ export const errorHandler = (err: Error | AppError, req: Request, res: Response,
       success: false,
       error: err.message,
       ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    });
+    return;
+  }
+
+  if (isDatabaseUnavailableError(err)) {
+    logger.error('Database unavailable', {
+      error: err.message,
+      path: req.path,
+      method: req.method,
+    });
+
+    res.status(503).json({
+      success: false,
+      code: 'DATABASE_UNAVAILABLE',
+      error: 'Database unavailable. Cannot connect to MySQL server.',
     });
     return;
   }

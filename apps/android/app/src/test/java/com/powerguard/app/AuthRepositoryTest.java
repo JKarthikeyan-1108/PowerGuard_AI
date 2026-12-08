@@ -124,6 +124,7 @@ public class AuthRepositoryTest {
         assertEquals(Resource.Status.SUCCESS, result.status);
         assertNotNull(result.data);
         assertEquals(UserRole.UTILITY_OFFICER, result.data.getUserRole());
+        assertEquals("utility@powerguard.io", result.data.getEmail());
         verify(sessionManager).setDemoMode(true);
         verify(sessionManager).saveTokens("demo-preview-session", null);
 

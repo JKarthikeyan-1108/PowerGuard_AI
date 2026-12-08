@@ -44,6 +44,9 @@ public final class ApiErrorParser {
         } catch (Exception ignored) {
             // Fall through to status code description
         }
+        if (response.code() == 503) {
+            return "PowerGuard backend database is currently unavailable. Please try again shortly.";
+        }
         return "Request failed with HTTP " + response.code();
     }
 

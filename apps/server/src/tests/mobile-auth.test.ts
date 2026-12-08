@@ -4,6 +4,7 @@ import { authService } from '../modules/auth/auth.service';
 import prisma from '../config/database';
 import jwt from 'jsonwebtoken';
 import config from '../config';
+import * as firebaseAuthModule from '../middleware/firebaseAuth';
 
 describe('Mobile Bearer Auth Controller & CSRF Exemption', () => {
   afterEach(() => {
@@ -110,5 +111,63 @@ describe('Mobile Bearer Auth Controller & CSRF Exemption', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.deleted).toBe(true);
+  });
+
+  it('verifies Firebase ID tokens and resolves role from database rather than client headers', async () => {
+    jest.spyOn(firebaseAuthModule, 'verifyFirebaseIdToken').mockResolvedValue({
+      uid: 'fb-uid-123',
+      email: 'consumer@powerguard.io',
+    });
+    jest.spyOn(prisma.user, 'findFirst').mockResolvedValue({
+      id: 'db-u-1',
+      email: 'consumer@powerguard.io',
+      roles: [{ name: 'CONSUMER' }],
+      firstName: 'Alice',
+      lastName: 'Anderson',
+      status: 'ACTIVE',
+      organizationId: null,
+    } as any);
+    jest.spyOn(authService, 'getProfile').mockResolvedValue({
+      id: 'db-u-1',
+      email: 'consumer@powerguard.io',
+      firstName: 'Alice',
+      lastName: 'Anderson',
+      role: 'CONSUMER',
+    } as any);
+
+    const res = await request(app)
+      .get('/api/auth/profile')
+      .set('X-Client-Platform', 'android')
+      .set('X-User-Role', 'ADMIN')
+      .set('Authorization', 'Bearer firebase.rs256.token');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.role).toBe('CONSUMER');
+  });
+
+  it('reports 503 DATABASE_UNAVAILABLE when MySQL is unreachable on protected or login endpoints', async () => {
+    jest.spyOn(firebaseAuthModule, 'verifyFirebaseIdToken').mockResolvedValue({
+      uid: 'fb-uid-123',
+      email: 'consumer@powerguard.io',
+    });
+    const dbErr = new Error("Can't reach database server at `localhost:3306`");
+    dbErr.name = 'PrismaClientInitializationError';
+    jest.spyOn(prisma.user, 'findFirst').mockRejectedValue(dbErr);
+
+    const protectedRes = await request(app)
+      .get('/api/auth/profile')
+      .set('X-Client-Platform', 'android')
+      .set('Authorization', 'Bearer firebase.rs256.token');
+
+    expect(protectedRes.status).toBe(503);
+    expect(protectedRes.body.code).toBe('DATABASE_UNAVAILABLE');
+
+    jest.spyOn(authService, 'login').mockRejectedValue(dbErr);
+    const loginRes = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'consumer@powerguard.io', password: 'password123' });
+
+    expect(loginRes.status).toBe(503);
+    expect(loginRes.body.code).toBe('DATABASE_UNAVAILABLE');
   });
 });

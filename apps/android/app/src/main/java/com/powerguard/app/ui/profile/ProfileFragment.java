@@ -9,7 +9,12 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
+import android.os.CancellationSignal;
 import androidx.core.content.ContextCompat;
+import androidx.credentials.ClearCredentialStateRequest;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.exceptions.ClearCredentialException;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -115,7 +120,22 @@ public class ProfileFragment extends Fragment {
             }
         });
 
-        binding.btnSignOut.setOnClickListener(v -> authViewModel.logout());
+        binding.btnSignOut.setOnClickListener(v -> {
+            CredentialManager cm = CredentialManager.create(requireContext());
+            cm.clearCredentialStateAsync(
+                    new ClearCredentialStateRequest(),
+                    new CancellationSignal(),
+                    ContextCompat.getMainExecutor(requireContext()),
+                    new CredentialManagerCallback<Void, ClearCredentialException>() {
+                        @Override
+                        public void onResult(Void unused) {}
+
+                        @Override
+                        public void onError(@NonNull ClearCredentialException e) {}
+                    }
+            );
+            authViewModel.logout();
+        });
 
         binding.btnDeleteAccount.setOnClickListener(v ->
                 new MaterialAlertDialogBuilder(requireContext())

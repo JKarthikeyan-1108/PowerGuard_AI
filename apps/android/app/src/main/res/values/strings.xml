@@ -53,7 +53,10 @@
     <string name="auth_confirm_password_hint">Confirm password</string>
     <string name="auth_first_name_hint">First name</string>
     <string name="auth_last_name_hint">Last name</string>
-    <string name="auth_phone_hint">Phone (e.g. +919876543210)</string>
+    <string name="auth_phone_hint">Mobile number (e.g. 9876543210)</string>
+    <string name="auth_country_code_hint">Code</string>
+    <string name="auth_resend_otp">Resend OTP</string>
+    <string name="auth_resend_otp_cooldown">Resend in %1$ds</string>
     <string name="auth_address_hint">Street address</string>
     <string name="auth_city_hint">City</string>
     <string name="auth_state_hint">State</string>
@@ -66,9 +69,9 @@
     <string name="auth_phone_otp">Sign in with Phone OTP</string>
     <string name="auth_demo_preview">Preview Simulated Demo (Offline)</string>
     <string name="auth_demo_picker_title">Choose Simulated Preview Role</string>
-    <string name="auth_demo_role_consumer">Consumer Portal (Live Charts &amp; Alerts)</string>
-    <string name="auth_demo_role_officer">Utility Officer Portal (Anomaly Triage &amp; Map)</string>
-    <string name="auth_demo_role_admin">Grid Admin Portal (Device Fleet &amp; AI Health)</string>
+    <string name="auth_demo_role_consumer">Consumer (consumer@powerguard.io)</string>
+    <string name="auth_demo_role_officer">Utility Officer (utility@powerguard.io)</string>
+    <string name="auth_demo_role_admin">Grid Admin (admin@powerguard.io)</string>
     <string name="auth_no_account">New consumer? Create account</string>
     <string name="auth_have_account">Already have an account? Sign in</string>
     <string name="auth_create_account">Create Consumer Account</string>
@@ -79,14 +82,16 @@
     <string name="auth_phone_subtitle">Verify your mobile number to sign in securely</string>
     <string name="auth_forgot_title">Reset Your Password</string>
     <string name="auth_forgot_subtitle">Enter your registered email to receive a one-time reset token</string>
-    <string name="auth_send_reset_link">Request Reset Token</string>
+    <string name="auth_forgot_subtitle_firebase">Enter your registered email to receive a Firebase password reset link</string>
+    <string name="auth_send_reset_link">Send Reset Email</string>
     <string name="auth_have_reset_token">Already have a reset token?</string>
     <string name="auth_reset_title">Set New Password</string>
     <string name="auth_reset_subtitle">Use at least 8 characters with 1 uppercase letter and 1 number</string>
     <string name="auth_reset_submit">Update Password</string>
     <string name="auth_google_not_configured">Google Web Client ID is not configured in local.properties (GOOGLE_WEB_CLIENT_ID).</string>
-    <string name="auth_google_no_credential">No saved Google account found on this device. Add one in Android Settings first.</string>
+    <string name="auth_google_no_credential">No saved Google account found on this device, or SHA-1 is not yet added in Firebase Console.</string>
     <string name="auth_google_cancelled">Google Sign-In cancelled.</string>
+    <string name="auth_google_provider_error">Google Sign-In provider unavailable on this device. Update Google Play Services or verify Firebase SHA-1 setup.</string>
 
     <!-- Validation -->
     <string name="err_invalid_email">Enter a valid email address</string>
@@ -95,7 +100,8 @@
     <string name="err_password_mismatch">Passwords do not match</string>
     <string name="err_required">This field is required</string>
     <string name="err_invalid_phone">Enter phone in international format (e.g. +919876543210)</string>
-    <string name="err_invalid_otp">Enter the verification code (min 4 digits)</string>
+    <string name="err_invalid_indian_mobile">Enter a valid 10-digit Indian mobile number (starts with 6–9)</string>
+    <string name="err_invalid_otp">Enter the 6-digit OTP verification code</string>
 
     <!-- Foundation & Session -->
     <string name="foundation_ready_title">PowerGuard Session Active</string>

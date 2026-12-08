@@ -15,7 +15,9 @@ public enum UserRole {
             return CONSUMER;
         }
         String normalized = value.trim().toUpperCase(Locale.ROOT);
-        if ("UTILITY_OPERATOR".equals(normalized) || "UTILITY_OFFICER".equals(normalized)) {
+        if ("UTILITY_OPERATOR".equals(normalized)
+                || "UTILITY_OFFICER".equals(normalized)
+                || "UTILITY".equals(normalized)) {
             return UTILITY_OFFICER;
         }
         if ("ADMIN".equals(normalized) || "SUPER_ADMIN".equals(normalized)) {

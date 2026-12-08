@@ -20,7 +20,7 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.powerguard.app"
+        applicationId "com.powerguard.ai"
         minSdk 26
         targetSdk 35
         versionCode Integer.parseInt(propOrEnv("VERSION_CODE", "1"))
@@ -55,9 +55,9 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
             buildConfigField "String", "API_BASE_URL", "\"${propOrEnv("POWERGUARD_DEV_API_URL", "http://10.0.2.2:4000/api/")}\""
+
             buildConfigField "String", "WS_URL", "\"${propOrEnv("POWERGUARD_DEV_WS_URL", "http://10.0.2.2:4000")}\""
             buildConfigField "boolean", "ENABLE_HTTP_LOGS", "true"
         }

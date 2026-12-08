@@ -46,6 +46,18 @@
         <item name="hintTextColor">@color/pg_energy_primary</item>
     </style>
 
+    <style name="Widget.PowerGuard.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxCornerRadiusTopStart">@dimen/pg_radius_sm</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/pg_radius_sm</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/pg_radius_sm</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/pg_radius_sm</item>
+        <item name="boxStrokeColor">@color/pg_border_strong</item>
+        <item name="boxStrokeWidth">@dimen/pg_stroke_hairline</item>
+        <item name="boxStrokeWidthFocused">@dimen/pg_stroke_focus</item>
+        <item name="boxBackgroundColor">@color/pg_surface_elevated</item>
+        <item name="hintTextColor">@color/pg_energy_primary</item>
+    </style>
+
     <!-- Navigation -->
     <style name="Widget.PowerGuard.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
         <item name="backgroundTint">@color/pg_nav_surface</item>

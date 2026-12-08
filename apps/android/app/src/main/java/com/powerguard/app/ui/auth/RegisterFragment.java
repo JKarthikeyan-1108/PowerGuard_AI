@@ -44,6 +44,7 @@ public class RegisterFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(AuthViewModel.class);
+        viewModel.clearAuthState();
 
         viewModel.getAuthState().observe(getViewLifecycleOwner(), resource -> {
             if (resource == null) return;
@@ -89,9 +90,13 @@ public class RegisterFragment extends Fragment {
             binding.tilPassword.setError(getString(R.string.err_strong_password));
             valid = false;
         }
-        if (!phone.isEmpty() && !ValidationUtils.isValidPhone(phone)) {
-            binding.tilPhone.setError(getString(R.string.err_invalid_phone));
-            valid = false;
+        if (!phone.isEmpty()) {
+            if (ValidationUtils.isValidIndianMobile(phone)) {
+                phone = ValidationUtils.formatE164("+91", phone);
+            } else if (!ValidationUtils.isValidPhone(phone)) {
+                binding.tilPhone.setError(getString(R.string.err_invalid_phone));
+                valid = false;
+            }
         }
 
         if (!valid) return;

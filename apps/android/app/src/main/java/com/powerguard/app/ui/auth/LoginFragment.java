@@ -17,6 +17,8 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException;
+import androidx.credentials.exceptions.GetCredentialUnsupportedException;
 import androidx.credentials.exceptions.NoCredentialException;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -82,13 +84,19 @@ public class LoginFragment extends Fragment {
 
         binding.btnSignIn.setOnClickListener(v -> attemptEmailLogin());
         binding.btnGoogleSignIn.setOnClickListener(v -> launchGoogleSignIn());
-        binding.btnPhoneOtp.setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_login_to_phoneOtp));
+        binding.btnPhoneOtp.setOnClickListener(v -> {
+            viewModel.clearAuthState();
+            Navigation.findNavController(v).navigate(R.id.action_login_to_phoneOtp);
+        });
         binding.btnDemoPreview.setOnClickListener(v -> showDemoRolePicker());
-        binding.btnForgotPassword.setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_login_to_forgotPassword));
-        binding.btnGoRegister.setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_login_to_register));
+        binding.btnForgotPassword.setOnClickListener(v -> {
+            viewModel.clearActionMessageState();
+            Navigation.findNavController(v).navigate(R.id.action_login_to_forgotPassword);
+        });
+        binding.btnGoRegister.setOnClickListener(v -> {
+            viewModel.clearAuthState();
+            Navigation.findNavController(v).navigate(R.id.action_login_to_register);
+        });
     }
 
     private void attemptEmailLogin() {
@@ -141,6 +149,7 @@ public class LoginFragment extends Fragment {
                 new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                     @Override
                     public void onResult(GetCredentialResponse result) {
+                        if (!isAdded() || binding == null) return;
                         Credential credential = result.getCredential();
                         if (credential instanceof CustomCredential
                                 && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
@@ -154,11 +163,15 @@ public class LoginFragment extends Fragment {
 
                     @Override
                     public void onError(@NonNull GetCredentialException e) {
+                        if (!isAdded() || binding == null) return;
                         setLoading(false);
                         if (e instanceof NoCredentialException) {
                             showError(getString(R.string.auth_google_no_credential));
                         } else if (e instanceof GetCredentialCancellationException) {
                             showError(getString(R.string.auth_google_cancelled));
+                        } else if (e instanceof GetCredentialUnsupportedException
+                                || e instanceof GetCredentialProviderConfigurationException) {
+                            showError(getString(R.string.auth_google_provider_error));
                         } else {
                             showError(e.getLocalizedMessage() != null
                                     ? e.getLocalizedMessage()

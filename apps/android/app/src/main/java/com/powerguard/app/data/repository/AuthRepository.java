@@ -119,8 +119,17 @@ public class AuthRepository {
             @NonNull String phone,
             @Nullable MutableLiveData<Resource<User>> autoVerifiedTarget
     ) {
+        return sendPhoneOtp(activity, phone, false, autoVerifiedTarget);
+    }
+
+    public LiveData<Resource<String>> sendPhoneOtp(
+            @Nullable Activity activity,
+            @NonNull String phone,
+            boolean isResend,
+            @Nullable MutableLiveData<Resource<User>> autoVerifiedTarget
+    ) {
         if (useFirebase && firebaseAuthDataSource != null) {
-            return firebaseAuthDataSource.sendPhoneOtp(activity, phone, autoVerifiedTarget);
+            return firebaseAuthDataSource.sendPhoneOtp(activity, phone, isResend, autoVerifiedTarget);
         }
         return executeMessageCall(apiService.sendPhoneOtp(new AuthModels.SendOtpRequest(phone.trim())));
     }
@@ -141,6 +150,11 @@ public class AuthRepository {
     }
 
     public LiveData<Resource<String>> resetPassword(@NonNull String token, @NonNull String newPassword) {
+        if (useFirebase) {
+            MutableLiveData<Resource<String>> result = new MutableLiveData<>();
+            result.setValue(Resource.error("Open the password reset link sent to your email to complete your Firebase password reset.", null));
+            return result;
+        }
         return executeMessageCall(apiService.resetPassword(new AuthModels.ResetPasswordRequest(token.trim(), newPassword)));
     }
 

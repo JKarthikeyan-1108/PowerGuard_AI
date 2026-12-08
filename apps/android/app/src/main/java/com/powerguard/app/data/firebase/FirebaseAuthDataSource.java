@@ -8,14 +8,18 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.google.firebase.FirebaseException;
+import com.google.firebase.FirebaseNetworkException;
+import com.google.firebase.FirebaseTooManyRequestsException;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GetTokenResult;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.PhoneAuthCredential;
 import com.google.firebase.auth.PhoneAuthOptions;
@@ -44,6 +48,7 @@ public class FirebaseAuthDataSource {
 
     private final SecureSessionManager sessionManager;
     private String pendingVerificationId;
+    private String pendingPhoneNumber;
     private PhoneAuthProvider.ForceResendingToken resendToken;
 
     public FirebaseAuthDataSource(@NonNull SecureSessionManager sessionManager) {
@@ -107,10 +112,19 @@ public class FirebaseAuthDataSource {
             @NonNull String rawPhone,
             @Nullable MutableLiveData<Resource<User>> autoVerifiedAuthTarget
     ) {
+        return sendPhoneOtp(activity, rawPhone, false, autoVerifiedAuthTarget);
+    }
+
+    public LiveData<Resource<String>> sendPhoneOtp(
+            @Nullable Activity activity,
+            @NonNull String rawPhone,
+            boolean isResend,
+            @Nullable MutableLiveData<Resource<User>> autoVerifiedAuthTarget
+    ) {
         MutableLiveData<Resource<String>> result = new MutableLiveData<>();
         FirebaseAuth auth = FirebaseClientProvider.getAuth();
         if (auth == null) {
-            result.setValue(Resource.error("Firebase is not initialized.", null));
+            result.setValue(Resource.error("Firebase is not initialized. Check google-services.json configuration.", null));
             return result;
         }
         if (activity == null) {
@@ -118,6 +132,11 @@ public class FirebaseAuthDataSource {
             return result;
         }
         String e164Phone = FirestoreMapper.formatE164Phone(rawPhone);
+        if (!e164Phone.equals(pendingPhoneNumber)) {
+            pendingVerificationId = null;
+            resendToken = null;
+            pendingPhoneNumber = e164Phone;
+        }
         result.setValue(Resource.loading(null));
 
         PhoneAuthOptions.Builder builder = PhoneAuthOptions.newBuilder(auth)
@@ -146,12 +165,13 @@ public class FirebaseAuthDataSource {
                             @NonNull PhoneAuthProvider.ForceResendingToken token
                     ) {
                         pendingVerificationId = verificationId;
+                        pendingPhoneNumber = e164Phone;
                         resendToken = token;
                         result.postValue(Resource.success("Verification OTP sent to " + e164Phone));
                     }
                 });
 
-        if (resendToken != null) {
+        if (isResend && resendToken != null) {
             builder.setForceResendingToken(resendToken);
         }
         PhoneAuthProvider.verifyPhoneNumber(builder.build());
@@ -288,14 +308,16 @@ public class FirebaseAuthDataSource {
         }
 
         fbUser.getIdToken(false).addOnCompleteListener(tokenTask -> {
-            String idToken = (tokenTask.isSuccessful() && tokenTask.getResult() != null
-                    && tokenTask.getResult().getToken() != null)
-                    ? tokenTask.getResult().getToken()
+            GetTokenResult tokenResult = tokenTask.isSuccessful() ? tokenTask.getResult() : null;
+            String idToken = (tokenResult != null && tokenResult.getToken() != null)
+                    ? tokenResult.getToken()
                     : fbUser.getUid();
+            Object claimRoleObj = tokenResult != null ? tokenResult.getClaims().get("role") : null;
+            String claimRole = claimRoleObj != null ? String.valueOf(claimRoleObj) : null;
 
             FirebaseFirestore db = FirebaseClientProvider.getFirestore();
             if (db == null) {
-                User fallback = FirestoreMapper.mapUser(fbUser.getUid(), null, fbUser);
+                User fallback = buildOfflineFallbackUser(fbUser, claimRole);
                 persistSession(idToken, fallback);
                 result.postValue(Resource.success(fallback));
                 return;
@@ -305,14 +327,21 @@ public class FirebaseAuthDataSource {
             db.collection("users").document(uid).get().addOnSuccessListener(snapshot -> {
                 if (snapshot.exists() && registration == null) {
                     Map<String, Object> data = snapshot.getData();
-                    if (data != null && "SUSPENDED".equalsIgnoreCase(String.valueOf(data.get("status")))) {
-                        FirebaseAuth auth = FirebaseClientProvider.getAuth();
-                        if (auth != null) auth.signOut();
-                        sessionManager.clearSession();
-                        result.postValue(Resource.error("This account has been suspended. Contact utility support.", null));
-                        return;
+                    if (data != null) {
+                        String status = String.valueOf(data.get("status"));
+                        if ("SUSPENDED".equalsIgnoreCase(status) || "INACTIVE".equalsIgnoreCase(status)) {
+                            FirebaseAuth auth = FirebaseClientProvider.getAuth();
+                            if (auth != null) auth.signOut();
+                            sessionManager.clearSession();
+                            result.postValue(Resource.error("This account is " + status.toLowerCase(Locale.ROOT) + ". Contact utility support.", null));
+                            return;
+                        }
                     }
-                    User baseUser = FirestoreMapper.mapUser(uid, data, fbUser);
+                    Map<String, Object> mergedData = data != null ? new HashMap<>(data) : new HashMap<>();
+                    if (!mergedData.containsKey("role") && claimRole != null && !claimRole.isEmpty()) {
+                        mergedData.put("role", claimRole);
+                    }
+                    User baseUser = FirestoreMapper.mapUser(uid, mergedData, fbUser);
                     attachMetersAndFinish(db, uid, idToken, baseUser, result);
                 } else {
                     Map<String, Object> newProfile = buildConsumerProfileDoc(fbUser, registration);
@@ -328,7 +357,7 @@ public class FirebaseAuthDataSource {
                             });
                 }
             }).addOnFailureListener(e -> {
-                User fallback = FirestoreMapper.mapUser(uid, null, fbUser);
+                User fallback = buildOfflineFallbackUser(fbUser, claimRole);
                 persistSession(idToken, fallback);
                 result.postValue(Resource.success(fallback));
             });
@@ -420,15 +449,69 @@ public class FirebaseAuthDataSource {
     }
 
     @NonNull
-    private static String mapAuthError(@NonNull Exception e) {
-        if (e instanceof FirebaseAuthInvalidUserException || e instanceof FirebaseAuthInvalidCredentialsException) {
-            return "Invalid credentials or verification code.";
+    private User buildOfflineFallbackUser(@NonNull FirebaseUser fbUser, @Nullable String claimRole) {
+        Map<String, Object> fallbackData = new HashMap<>();
+        if (claimRole != null && !claimRole.isEmpty()) {
+            fallbackData.put("role", claimRole);
+        } else if (fbUser.getUid().equals(sessionManager.getUserId())) {
+            fallbackData.put("role", sessionManager.getUserRole().name());
+        }
+        return FirestoreMapper.mapUser(fbUser.getUid(), fallbackData, fbUser);
+    }
+
+    @NonNull
+    public static String mapAuthError(@NonNull Exception e) {
+        if (e instanceof FirebaseNetworkException) {
+            return "Network unavailable. Check your internet connection and try again.";
+        }
+        if (e instanceof FirebaseTooManyRequestsException) {
+            return "Too many attempts or OTP requests. Please wait a few minutes and try again.";
+        }
+        if (e instanceof FirebaseAuthInvalidUserException) {
+            String code = ((FirebaseAuthInvalidUserException) e).getErrorCode();
+            if ("ERROR_USER_DISABLED".equals(code)) {
+                return "This account has been disabled. Contact utility support.";
+            }
+            return "Account not found. Check your email address or register a new account.";
+        }
+        if (e instanceof FirebaseAuthInvalidCredentialsException) {
+            String code = ((FirebaseAuthInvalidCredentialsException) e).getErrorCode();
+            if ("ERROR_INVALID_VERIFICATION_CODE".equals(code)) {
+                return "Invalid OTP code. Please check the 6-digit code and try again.";
+            }
+            if ("ERROR_SESSION_EXPIRED".equals(code)) {
+                return "Verification OTP expired. Please request a new code.";
+            }
+            if ("ERROR_INVALID_EMAIL".equals(code)) {
+                return "Enter a valid email address.";
+            }
+            return "Invalid email or password.";
         }
         if (e instanceof FirebaseAuthUserCollisionException) {
-            return "An account with this email or phone already exists.";
+            return "An account with this email or phone number already exists.";
         }
         if (e instanceof FirebaseAuthRecentLoginRequiredException) {
             return "For security, please sign out and sign in again before completing this action.";
+        }
+        if (e instanceof FirebaseAuthException) {
+            String code = ((FirebaseAuthException) e).getErrorCode();
+            if ("ERROR_NETWORK_REQUEST_FAILED".equals(code)) {
+                return "Network unavailable. Check your internet connection and try again.";
+            }
+            if ("ERROR_TOO_MANY_REQUESTS".equals(code) || "ERROR_QUOTA_EXCEEDED".equals(code)) {
+                return "Too many OTP requests. Please wait before requesting another code.";
+            }
+            if ("ERROR_INVALID_PHONE_NUMBER".equals(code)) {
+                return "Invalid mobile number. Include a valid country code (e.g. +91).";
+            }
+            if ("ERROR_OPERATION_NOT_ALLOWED".equals(code)) {
+                return "This sign-in provider is not enabled in Firebase Console.";
+            }
+            if ("ERROR_MISSING_CLIENT_IDENTIFIER".equals(code)
+                    || "ERROR_APP_NOT_AUTHORIZED".equals(code)
+                    || "ERROR_INVALID_APP_CREDENTIAL".equals(code)) {
+                return "Firebase app verification failed. Verify SHA-1/SHA-256 fingerprints in Firebase Console.";
+            }
         }
         String msg = e.getLocalizedMessage();
         return msg != null && !msg.trim().isEmpty() ? msg : "Firebase authentication failed.";

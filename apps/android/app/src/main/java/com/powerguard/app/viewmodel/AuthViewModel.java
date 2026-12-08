@@ -64,9 +64,29 @@ public class AuthViewModel extends ViewModel {
     }
 
     public void sendPhoneOtp(@Nullable Activity activity, @NonNull String phone) {
+        sendPhoneOtp(activity, phone, false);
+    }
+
+    public void sendPhoneOtp(@Nullable Activity activity, @NonNull String phone, boolean isResend) {
         MutableLiveData<Resource<User>> autoVerified = new MutableLiveData<>();
         observeAuth(autoVerified);
-        observeAction(repository.sendPhoneOtp(activity, phone, autoVerified));
+        observeAction(repository.sendPhoneOtp(activity, phone, isResend, autoVerified));
+    }
+
+    public void clearAuthState() {
+        if (currentAuthSource != null) {
+            authState.removeSource(currentAuthSource);
+            currentAuthSource = null;
+        }
+        authState.setValue(null);
+    }
+
+    public void clearActionMessageState() {
+        if (currentActionSource != null) {
+            actionMessageState.removeSource(currentActionSource);
+            currentActionSource = null;
+        }
+        actionMessageState.setValue(null);
     }
 
     public void verifyPhoneOtp(@NonNull String phone, @NonNull String code) {

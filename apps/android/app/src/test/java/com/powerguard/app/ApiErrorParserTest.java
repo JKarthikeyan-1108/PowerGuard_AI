@@ -36,4 +36,14 @@ public class ApiErrorParserTest {
                 ApiErrorParser.parseThrowable(new SocketTimeoutException("timeout"))
         );
     }
+
+    @Test
+    public void parsesDatabaseUnavailable503() {
+        ResponseBody emptyBody = ResponseBody.create("", MediaType.get("application/json"));
+        Response<Object> response = Response.error(503, emptyBody);
+        assertEquals(
+                "PowerGuard backend database is currently unavailable. Please try again shortly.",
+                ApiErrorParser.parse(response)
+        );
+    }
 }

@@ -7,6 +7,7 @@ import android.app.NotificationManager;
 import androidx.appcompat.app.AppCompatDelegate;
 
 import com.powerguard.app.data.api.RetrofitClient;
+import com.powerguard.app.data.firebase.FirebaseClientProvider;
 import com.powerguard.app.data.local.PowerGuardDatabase;
 import com.powerguard.app.data.local.SecureSessionManager;
 import com.powerguard.app.workers.TelemetrySyncWorker;
@@ -31,6 +32,7 @@ public class PowerGuardApp extends Application {
 
         sessionManager = new SecureSessionManager(this);
         database = PowerGuardDatabase.getInstance(this);
+        FirebaseClientProvider.ensureInitialized(this);
         RetrofitClient.init(this, sessionManager);
 
         applyThemePreference(sessionManager.getThemeMode());

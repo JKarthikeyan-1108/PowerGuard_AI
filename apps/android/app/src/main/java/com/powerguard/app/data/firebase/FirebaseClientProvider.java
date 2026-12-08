@@ -19,6 +19,16 @@ public final class FirebaseClientProvider {
 
     private FirebaseClientProvider() {}
 
+    public static void ensureInitialized(@NonNull Context context) {
+        try {
+            if (FirebaseApp.getApps(context).isEmpty()) {
+                FirebaseApp.initializeApp(context);
+            }
+        } catch (Throwable ignored) {
+            // Safe when google-services.json is absent or in pure JVM unit tests
+        }
+    }
+
     public static boolean isAvailable() {
         PowerGuardApp app = PowerGuardApp.getInstance();
         return app != null && isAvailable(app);

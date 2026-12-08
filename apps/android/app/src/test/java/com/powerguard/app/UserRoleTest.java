@@ -13,6 +13,7 @@ public class UserRoleTest {
         assertEquals(UserRole.CONSUMER, UserRole.fromString("CONSUMER"));
         assertEquals(UserRole.UTILITY_OFFICER, UserRole.fromString("UTILITY_OFFICER"));
         assertEquals(UserRole.UTILITY_OFFICER, UserRole.fromString("UTILITY_OPERATOR"));
+        assertEquals(UserRole.UTILITY_OFFICER, UserRole.fromString("UTILITY"));
         assertEquals(UserRole.ADMIN, UserRole.fromString("ADMIN"));
         assertEquals(UserRole.ADMIN, UserRole.fromString("SUPER_ADMIN"));
         assertEquals(UserRole.CONSUMER, UserRole.fromString(null));

@@ -4,6 +4,7 @@ import config from '../config';
 import prisma from '../config/database';
 import logger from '../config/logger';
 import { ACCESS_TOKEN_COOKIE } from './cookieAuth';
+import { isDatabaseUnavailableError, verifyFirebaseIdToken } from './firebaseAuth';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -53,22 +54,50 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
       return;
     }
 
-    const decoded = jwt.verify(token, config.jwt.secret) as {
-      id: string;
-      email: string;
-      role: string;
-    };
+    let lookupId: string | undefined;
+    let lookupEmail: string | undefined;
 
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.id },
-      select: { id: true, email: true, roles: true, firstName: true, lastName: true, status: true, organizationId: true },
-    });
+    try {
+      const decoded = jwt.verify(token, config.jwt.secret) as {
+        id: string;
+        email: string;
+        role: string;
+      };
+      lookupId = decoded.id;
+    } catch (jwtErr) {
+      if (jwtErr instanceof jwt.TokenExpiredError) {
+        res.status(401).json({ success: false, error: 'Token expired' });
+        return;
+      }
+      if (!(jwtErr instanceof jwt.JsonWebTokenError)) {
+        throw jwtErr;
+      }
+      const fbToken = await verifyFirebaseIdToken(token);
+      lookupId = fbToken.uid;
+      lookupEmail = fbToken.email?.toLowerCase();
+    }
+
+    const user = lookupEmail
+      ? await prisma.user.findFirst({
+          where: {
+            OR: [
+              { id: lookupId },
+              { email: lookupEmail },
+            ],
+          },
+          select: { id: true, email: true, roles: true, firstName: true, lastName: true, status: true, organizationId: true },
+        })
+      : await prisma.user.findUnique({
+          where: { id: lookupId! },
+          select: { id: true, email: true, roles: true, firstName: true, lastName: true, status: true, organizationId: true },
+        });
 
     if (!user || user.status !== 'ACTIVE') {
       res.status(401).json({ success: false, error: 'User not found or inactive' });
       return;
     }
 
+    // Role is always resolved authoritatively from the database, never from client-supplied claims or headers
     req.user = {
       id: user.id,
       email: user.email ?? '',
@@ -86,6 +115,15 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
     }
     if (error instanceof jwt.JsonWebTokenError) {
       res.status(401).json({ success: false, error: 'Invalid token' });
+      return;
+    }
+    if (isDatabaseUnavailableError(error)) {
+      logger.error('Database unavailable during authentication', { error });
+      res.status(503).json({
+        success: false,
+        code: 'DATABASE_UNAVAILABLE',
+        error: 'Database unavailable. MySQL connection failed; verify the database server is running.',
+      });
       return;
     }
     logger.error('Authentication error', { error });

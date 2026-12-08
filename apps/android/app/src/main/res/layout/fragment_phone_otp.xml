@@ -21,28 +21,72 @@
         android:text="@string/auth_phone_subtitle"
         android:textColor="@color/pg_text_secondary" />
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/tilPhone"
-        style="@style/Widget.PowerGuard.TextInputLayout"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/pg_space_lg"
-        android:hint="@string/auth_phone_hint">
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/etPhone"
-            android:layout_width="match_parent"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCountryCode"
+            style="@style/Widget.PowerGuard.Dropdown"
+            android:layout_width="136dp"
             android:layout_height="wrap_content"
-            android:inputType="phone" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_marginEnd="@dimen/pg_space_xs"
+            android:hint="@string/auth_country_code_hint">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSendOtp"
-        style="@style/Widget.PowerGuard.Button.Secondary"
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/actvCountryCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:inputType="none"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="+91 (IN)" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilPhone"
+            style="@style/Widget.PowerGuard.TextInputLayout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/auth_phone_hint">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPhone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="phone" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/pg_space_sm"
-        android:text="@string/auth_send_otp" />
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSendOtp"
+            style="@style/Widget.PowerGuard.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/pg_space_xs"
+            android:layout_weight="1"
+            android:text="@string/auth_send_otp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResendOtp"
+            style="@style/Widget.PowerGuard.Button.Ghost"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/auth_resend_otp"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilOtpCode"
@@ -57,7 +101,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="number"
-            android:maxLength="8" />
+            android:maxLength="6" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <TextView
