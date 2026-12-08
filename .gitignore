@@ -45,10 +45,12 @@ apps/ai/trained_models/*.joblib
 # Docker
 docker-data/
 
-# Coverage
+# Coverage & Test Reports
 coverage/
 .nyc_output/
 htmlcov/
+playwright-report/
+test-results/
 
 # Prisma
 apps/server/prisma/migrations/*/migration_lock.toml
