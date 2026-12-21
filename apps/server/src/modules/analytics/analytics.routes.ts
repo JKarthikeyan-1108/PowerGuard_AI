@@ -6,33 +6,32 @@ import { analyticsController } from './analytics.controller';
 const router = Router();
 
 router.use(authenticate);
-router.use(authorize('ADMIN', 'UTILITY_OFFICER', 'CONSUMER'));
 
-// GET /api/analytics/overview — Overview metrics for dashboard
-router.get('/overview', analyticsController.getDashboardOverview);
+// GET /api/analytics/overview — Overview metrics for dashboard (consumer-scoped for CONSUMER)
+router.get('/overview', authorize('ADMIN', 'UTILITY_OFFICER', 'CONSUMER'), analyticsController.getDashboardOverview);
 
-// GET /api/analytics/theft-heatmap — Geo-data for theft risks
-router.get('/theft-heatmap', analyticsController.getTheftHeatmap);
+// GET /api/analytics/theft-heatmap — Geo-data for theft risks (utility/admin only)
+router.get('/theft-heatmap', authorize('ADMIN', 'UTILITY_OFFICER'), analyticsController.getTheftHeatmap);
 
-// GET /api/analytics/forecast — Demand forecast data
-router.get('/forecast', analyticsController.getForecast);
+// GET /api/analytics/forecast — Demand forecast data (utility/admin only)
+router.get('/forecast', authorize('ADMIN', 'UTILITY_OFFICER'), analyticsController.getForecast);
 
 // GET /api/analytics/consumer/realtime-power
-router.get('/consumer/realtime-power', analyticsController.getConsumerRealtimePower);
+router.get('/consumer/realtime-power', authorize('ADMIN', 'UTILITY_OFFICER', 'CONSUMER'), analyticsController.getConsumerRealtimePower);
 
 // GET /api/analytics/consumer/consumption
-router.get('/consumer/consumption', analyticsController.getConsumerConsumptionHistory);
+router.get('/consumer/consumption', authorize('ADMIN', 'UTILITY_OFFICER', 'CONSUMER'), analyticsController.getConsumerConsumptionHistory);
 
 // GET /api/analytics/consumer/bills
-router.get('/consumer/bills', analyticsController.getConsumerBillHistory);
+router.get('/consumer/bills', authorize('ADMIN', 'UTILITY_OFFICER', 'CONSUMER'), analyticsController.getConsumerBillHistory);
 
 // GET /api/analytics/consumer/recommendations
-router.get('/consumer/recommendations', analyticsController.getConsumerRecommendations);
+router.get('/consumer/recommendations', authorize('ADMIN', 'UTILITY_OFFICER', 'CONSUMER'), analyticsController.getConsumerRecommendations);
 
-// GET /api/analytics/theft-alerts
-router.get('/theft-alerts', analyticsController.getActiveTheftAlerts);
+// GET /api/analytics/theft-alerts (utility/admin only)
+router.get('/theft-alerts', authorize('ADMIN', 'UTILITY_OFFICER'), analyticsController.getActiveTheftAlerts);
 
-// GET /api/analytics/utility/charts
-router.get('/utility/charts', analyticsController.getUtilityCharts);
+// GET /api/analytics/utility/charts (utility/admin only)
+router.get('/utility/charts', authorize('ADMIN', 'UTILITY_OFFICER'), analyticsController.getUtilityCharts);
 
 export default router;

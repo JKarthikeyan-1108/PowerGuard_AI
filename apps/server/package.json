@@ -8,7 +8,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "type-check": "tsc --noEmit",
-    "lint": "eslint src --ext .ts",
+    "lint": "eslint src",
     "test": "jest",
     "test:coverage": "jest --coverage",
     "db:generate": "prisma generate",
@@ -21,6 +21,8 @@
   "dependencies": {
     "@google/genai": "^2.16.0",
     "@prisma/client": "^6.8.0",
+    "@supabase/server": "^1.10.0",
+    "@supabase/supabase-js": "^2.120.0",
     "axios": "^1.19.0",
     "bcryptjs": "^2.4.3",
     "compression": "^1.7.4",
@@ -68,6 +70,7 @@
     "supertest": "^7.2.2",
     "ts-jest": "^29.4.12",
     "tsx": "^4.19.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.75.0"
   }
 }

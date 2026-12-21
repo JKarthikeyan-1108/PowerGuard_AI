@@ -2,7 +2,7 @@ import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import app from '../app';
 import prisma from '../config/database';
-import config from '../config';
+import config, { parseCorsOrigins, resolveStartupFeatures } from '../config';
 
 describe('Express Routes, RBAC & Error Handling', () => {
   const adminToken = jwt.sign(
@@ -156,5 +156,26 @@ describe('Express Routes, RBAC & Error Handling', () => {
       .send({ frequency: 'WEEKLY' });
     expect(reportOk.status).toBe(200);
     expect(reportOk.body.success).toBe(true);
+  });
+
+  it('parses multi-origin CORS lists and gates optional MQTT/legacy scheduler cleanly', () => {
+    expect(parseCorsOrigins(undefined)).toBe('http://localhost:3000');
+    expect(parseCorsOrigins('https://powerguard.vercel.app')).toBe('https://powerguard.vercel.app');
+    expect(parseCorsOrigins(' https://powerguard.vercel.app , http://localhost:3000 ')).toEqual([
+      'https://powerguard.vercel.app',
+      'http://localhost:3000',
+    ]);
+
+    expect(
+      resolveStartupFeatures({ NODE_ENV: 'production', MQTT_BROKER_URL: 'mqtt://localhost:1883' })
+    ).toEqual({ enableMqtt: false, enableLegacyScheduler: false });
+
+    expect(
+      resolveStartupFeatures({
+        NODE_ENV: 'production',
+        MQTT_BROKER_URL: 'mqtts://broker.hivemq.com:8883',
+        ENABLE_LEGACY_SCHEDULER: 'true',
+      })
+    ).toEqual({ enableMqtt: true, enableLegacyScheduler: true });
   });
 });

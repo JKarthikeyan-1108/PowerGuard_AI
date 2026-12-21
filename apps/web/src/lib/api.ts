@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
@@ -36,8 +37,7 @@ export function clearCsrfToken(): void {
 }
 
 // ── Request Interceptor ──────────────────────────
-// Attach CSRF token to state-changing requests.
-// No need to attach JWT — it's sent automatically via HttpOnly cookie.
+// Attach CSRF token to state-changing requests and forward Supabase Bearer JWT when present.
 api.interceptors.request.use(async (config) => {
   const method = config.method?.toUpperCase();
   if (method && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
@@ -46,6 +46,20 @@ api.interceptors.request.use(async (config) => {
       config.headers['X-CSRF-Token'] = token;
     }
   }
+
+  if (typeof window !== 'undefined' && isSupabaseConfigured() && !config.headers?.Authorization) {
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { data } = await supabase.auth.getSession();
+      const accessToken = data.session?.access_token;
+      if (accessToken) {
+        config.headers.Authorization = `Bearer ${accessToken}`;
+      }
+    } catch {
+      // Non-fatal; continue without Supabase Bearer token
+    }
+  }
+
   return config;
 });
 
@@ -73,14 +87,29 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch {
         // Refresh failed — session is dead.
-        // Clear CSRF cache and let the useAuth hook / Next.js middleware handle redirect.
+        // Clear CSRF cache and let the useAuth hook / Next.js middleware handle redirect,
+        // unless the caller is operating under a Supabase Auth session without Express cookies.
         clearCsrfToken();
         if (typeof window !== 'undefined') {
-          // Clear only non-sensitive profile cache — JWT tokens are in HttpOnly cookies
-          localStorage.removeItem('user');
-          // Redirect to login; preserve current path as callbackUrl
-          const callbackUrl = encodeURIComponent(window.location.pathname + window.location.search);
-          window.location.href = `/login?callbackUrl=${callbackUrl}`;
+          let hasSupabaseSession = Boolean(
+            typeof originalRequest?.headers?.Authorization === 'string' &&
+              originalRequest.headers.Authorization.startsWith('Bearer ')
+          );
+          if (!hasSupabaseSession && isSupabaseConfigured() && !localStorage.getItem('user')) {
+            try {
+              const { data } = await createSupabaseBrowserClient().auth.getSession();
+              hasSupabaseSession = Boolean(data.session?.access_token);
+            } catch {
+              // Ignore
+            }
+          }
+          if (!hasSupabaseSession) {
+            // Clear only non-sensitive profile cache — JWT tokens are in HttpOnly cookies
+            localStorage.removeItem('user');
+            // Redirect to login; preserve current path as callbackUrl
+            const callbackUrl = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.href = `/login?callbackUrl=${callbackUrl}`;
+          }
         }
         return Promise.reject(error);
       }

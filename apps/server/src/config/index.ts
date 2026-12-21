@@ -8,7 +8,36 @@ import path from 'path';
 dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });                    // repo root fallback
 dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });         // apps/server/.env (highest priority)
 
+export function parseCorsOrigins(rawOrigin?: string): string | string[] {
+  const parts = (rawOrigin || 'http://localhost:3000')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  if (parts.length <= 1) {
+    return parts[0] || 'http://localhost:3000';
+  }
+  return parts;
+}
+
+export function resolveStartupFeatures(env: NodeJS.ProcessEnv = process.env) {
+  const prod = (env.NODE_ENV || 'development') === 'production';
+  const mqttUrl = (env.MQTT_BROKER_URL || '').trim();
+  const enableMqtt =
+    env.ENABLE_MQTT !== undefined
+      ? env.ENABLE_MQTT === 'true'
+      : Boolean(mqttUrl && (!prod || mqttUrl !== 'mqtt://localhost:1883'));
+
+  const enableLegacyScheduler =
+    env.ENABLE_LEGACY_SCHEDULER !== undefined
+      ? env.ENABLE_LEGACY_SCHEDULER === 'true'
+      : !prod;
+
+  return { enableMqtt, enableLegacyScheduler };
+}
+
 const isProduction = (process.env.NODE_ENV || 'development') === 'production';
+const startupFeatures = resolveStartupFeatures(process.env);
 
 const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -69,8 +98,10 @@ const config = {
     dir: process.env.LOG_DIR || './logs',
   },
 
+  features: startupFeatures,
+
   cors: {
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+    origin: parseCorsOrigins(process.env.CORS_ORIGIN),
   },
 } as const;
 

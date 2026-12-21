@@ -186,13 +186,17 @@ void processAndPublishReading() {
   float frequency = pzem.frequency();
   float pf = pzem.pf();
 
-  if(isnan(rawVoltage)) {
-    Serial.println("Error reading voltage from PZEM-004T");
+  if (
+    isnan(rawVoltage) || !isfinite(rawVoltage) || rawVoltage < 0.0f || rawVoltage > 500.0f ||
+    isnan(rawCurrent) || !isfinite(rawCurrent) || rawCurrent < 0.0f || rawCurrent > 200.0f ||
+    isnan(rawPower) || !isfinite(rawPower) || rawPower < 0.0f || rawPower > 999999.99f
+  ) {
+    Serial.println("Error reading valid voltage/current/power from PZEM-004T");
     if (ENABLE_MQTT_INGESTION && mqttClient.connected()) {
       StaticJsonDocument<256> alertDoc;
       alertDoc["meterId"] = METER_ID;
       alertDoc["type"] = "SENSOR_FAILURE";
-      alertDoc["message"] = "Failed to read from PZEM-004T";
+      alertDoc["message"] = "Failed to read valid metrics from PZEM-004T";
       char alertBuf[256];
       serializeJson(alertDoc, alertBuf);
       mqttClient.publish(alertTopic.c_str(), alertBuf);
@@ -216,9 +220,13 @@ void processAndPublishReading() {
   doc["voltage"] = filteredVoltage;
   doc["current"] = filteredCurrent;
   doc["power"] = filteredPower;
-  doc["cumulativeEnergyKwh"] = energy;
-  doc["frequency"] = isnan(frequency) ? 50.0 : frequency;
-  doc["powerFactor"] = isnan(pf) ? 0.95 : pf;
+  if (!isnan(energy) && isfinite(energy) && energy >= 0.0f) {
+    doc["cumulativeKwh"] = energy;
+    doc["cumulativeEnergyKwh"] = energy;
+  }
+  doc["frequency"] = (!isnan(frequency) && isfinite(frequency) && frequency >= 30.0f && frequency <= 70.0f) ? frequency : 50.0;
+  doc["powerFactor"] = (!isnan(pf) && isfinite(pf) && pf >= 0.0f && pf <= 1.0f) ? pf : 0.95;
+  doc["provenance"] = "LIVE";
   doc["dataSource"] = "ESP32_PZEM004T";
   doc["isSimulated"] = false;
 
@@ -247,13 +255,18 @@ void processAndPublishReading() {
 
   // 3. Fallback Offline Buffering
   if (!delivered) {
+    doc["provenance"] = "CACHED";
+    char cachedBuf[512];
+    serializeJson(doc, cachedBuf);
+    String cachedPayload = String(cachedBuf);
+
     if (offlineBuffer.size() < MAX_BUFFER_SIZE) {
-      offlineBuffer.push_back(payload);
+      offlineBuffer.push_back(cachedPayload);
       Serial.println("Offline. Reading stored in RAM buffer.");
     } else {
       Serial.println("Offline buffer full, dropping oldest reading.");
       offlineBuffer.erase(offlineBuffer.begin());
-      offlineBuffer.push_back(payload);
+      offlineBuffer.push_back(cachedPayload);
     }
   }
 }

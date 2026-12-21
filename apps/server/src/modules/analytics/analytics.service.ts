@@ -3,12 +3,74 @@ import { AnalyticsDashboardResponse, TheftHeatmapData } from './analytics.types'
 
 import { aiService } from '../../services/ai.service';
 import prisma from '../../config/database';
+import { billingService } from '../billing/billing.service';
 
 export class AnalyticsService {
   async getDashboardOverview(user: any): Promise<AnalyticsDashboardResponse | any> {
     const now = new Date();
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(now.getDate() - 30);
+
+    // Strictly scope CONSUMER callers to their own profile/meters/alerts (never leak system-wide totals)
+    if (user?.role === 'CONSUMER') {
+      const consumer = await prisma.consumerProfile.findUnique({
+        where: { userId: user.id },
+        include: { meters: { where: { deletedAt: null }, select: { id: true } } },
+      });
+
+      let predictedBill = 0;
+      let avgDailyUsage = 0;
+      let totalConsumptionLast30Days = 0;
+      let activeAlertsUser = 0;
+      let consumerHighRiskThefts = 0;
+      const ownedMeterCount = consumer?.meters?.length ?? 0;
+
+      if (consumer) {
+        const [alertCount, theftCount] = await Promise.all([
+          prisma.alert.count({
+            where: {
+              OR: [{ userId: user.id }, { meter: { consumerId: consumer.id } }],
+              status: { in: ['NEW', 'INVESTIGATING'] },
+            },
+          }),
+          prisma.theftPrediction.count({
+            where: {
+              meter: { consumerId: consumer.id },
+              createdAt: { gte: thirtyDaysAgo },
+              riskLevel: { in: ['HIGH', 'CRITICAL'] },
+            },
+          }),
+        ]);
+        activeAlertsUser = alertCount;
+        consumerHighRiskThefts = theftCount;
+
+        try {
+          const ebill = await billingService.predictCycleEBill({
+            requestUser: { id: user.id, role: user.role, email: user.email },
+            consumerId: consumer.id,
+            persistSnapshot: false,
+          });
+          predictedBill = ebill.prediction.predictedBill.totalInr;
+          avgDailyUsage = ebill.prediction.dailyAverageKwh;
+          totalConsumptionLast30Days = ebill.telemetry.consumedKwh;
+        } catch {
+          // Graceful fallback if consumer has no meter telemetry yet
+          predictedBill = 0;
+          avgDailyUsage = 0;
+          totalConsumptionLast30Days = 0;
+        }
+      }
+
+      return {
+        totalMeters: ownedMeterCount,
+        totalConsumers: consumer ? 1 : 0,
+        activeAlerts: activeAlertsUser,
+        highRiskTheftsLast30Days: consumerHighRiskThefts,
+        totalConsumptionLast30Days,
+        predictedBill,
+        avgDailyUsage,
+      };
+    }
 
     const [
       totalMeters,
@@ -23,51 +85,6 @@ export class AnalyticsService {
       analyticsRepository.countRecentHighRiskThefts(thirtyDaysAgo),
       analyticsRepository.sumRecentConsumption(thirtyDaysAgo)
     ]);
-
-    let predictedBill = 0;
-    let avgDailyUsage = 0;
-    let activeAlertsUser = activeAlerts;
-
-    if (user?.role === 'CONSUMER') {
-      const consumer = await prisma.consumerProfile.findUnique({ where: { userId: user.id } });
-      if (consumer) {
-        activeAlertsUser = await prisma.alert.count({ where: { meter: { consumerId: consumer.id }, status: 'NEW' } });
-        
-        // AI ENGINE: Bill Prediction
-        const billPrediction = await aiService.predictBill(consumer.id, [300, 310, 290], consumer.tariffRate, 26.5);
-        if (billPrediction) {
-          predictedBill = billPrediction.next_month_bill;
-          
-          await prisma.billPrediction.create({
-            data: {
-              consumerId: consumer.id,
-              month: now,
-              predictedAmount: predictedBill,
-              predictedUsage: predictedBill / consumer.tariffRate, // estimated usage
-              modelVersion: 'v1.0',
-              confidence: 0.9
-            }
-          });
-        }
-        
-        // AI ENGINE: Consumer Clustering & Recommendations
-        const cluster = await aiService.getConsumerCluster(consumer.id, 12.5, 0.4, 0.2);
-        if (cluster) {
-          avgDailyUsage = 12.5; // From mock historical analysis
-          // We could store recommendations here
-        }
-      }
-      
-      return {
-        totalMeters,
-        totalConsumers,
-        activeAlerts: activeAlertsUser,
-        highRiskTheftsLast30Days: recentTheftPredictions,
-        totalConsumptionLast30Days: consumptionAgg._sum.value || 0,
-        predictedBill,
-        avgDailyUsage
-      };
-    }
 
     // AI ENGINE: Demand Forecast (For Utility/Admin)
     if (user?.role === 'UTILITY_OFFICER' || user?.role === 'ADMIN') {
@@ -134,26 +151,88 @@ export class AnalyticsService {
   async getConsumerConsumptionHistory(consumerId: string) {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    
+
     const readings = await prisma.meterReading.findMany({
-      where: { meter: { consumerId }, timestamp: { gte: thirtyDaysAgo } },
-      orderBy: { timestamp: 'asc' }
+      where: {
+        meter: { consumerId },
+        deletedAt: null,
+        isDuplicate: false,
+        timestamp: { gte: thirtyDaysAgo },
+      },
+      orderBy: { timestamp: 'asc' },
     });
 
     if (readings.length === 0) {
-      return Array.from({ length: 30 }, (_, i) => ({
-        day: String(i + 1).padStart(2, '0'),
-        usage: +(Math.random() * 15 + 5).toFixed(1),
-      }));
+      return Array.from({ length: 30 }, (_, i) => {
+        const d = new Date(thirtyDaysAgo.getTime() + (i + 1) * 24 * 60 * 60 * 1000);
+        return {
+          day: d.toISOString().slice(0, 10),
+          usage: 0,
+        };
+      });
     }
 
-    const grouped: Record<string, number> = {};
+    // Group per meter so cumulative registers and power integration never cross-contaminate
+    const byMeter = new Map<string, typeof readings>();
     for (const r of readings) {
-      const day = new Date(r.timestamp).toISOString().split('T')[0];
-      const dLabel = day.substring(8, 10);
-      grouped[dLabel] = (grouped[dLabel] || 0) + r.value;
+      const list = byMeter.get(r.meterId) || [];
+      list.push(r);
+      byMeter.set(r.meterId, list);
     }
-    return Object.entries(grouped).map(([day, usage]) => ({ day, usage }));
+
+    const dailyTotals: Record<string, number> = {};
+    for (const meterReadings of byMeter.values()) {
+      const hasCumulative = meterReadings.some(
+        (r) => r.cumulativeKwh !== null && r.cumulativeKwh !== undefined && Number.isFinite(r.cumulativeKwh)
+      );
+      let prevCum: number | null = null;
+      let prevTsMs: number | null = null;
+      let prevPowerWatts: number | null = null;
+
+      for (const r of meterReadings) {
+        const tsMs = new Date(r.timestamp).getTime();
+        const dayKey = new Date(tsMs).toISOString().slice(0, 10);
+        if (!(dayKey in dailyTotals)) dailyTotals[dayKey] = 0;
+
+        if (hasCumulative && r.cumulativeKwh !== null && r.cumulativeKwh !== undefined && Number.isFinite(r.cumulativeKwh)) {
+          const currCum = r.cumulativeKwh;
+          if (prevCum === null) {
+            prevCum = currCum;
+          } else if (currCum + 0.001 < prevCum) {
+            dailyTotals[dayKey] += Math.max(0, currCum);
+            prevCum = currCum;
+          } else {
+            dailyTotals[dayKey] += Math.max(0, currCum - prevCum);
+            prevCum = currCum;
+          }
+        } else if (
+          r.voltage !== null &&
+          r.voltage !== undefined &&
+          r.current !== null &&
+          r.current !== undefined &&
+          Number.isFinite(r.voltage) &&
+          Number.isFinite(r.current)
+        ) {
+          const currPowerWatts = r.voltage * r.current * (r.powerFactor ?? 1);
+          if (prevTsMs !== null && prevPowerWatts !== null) {
+            const dtHours = Math.min(24, Math.max(0, (tsMs - prevTsMs) / (60 * 60 * 1000)));
+            const kwhDelta = ((prevPowerWatts + currPowerWatts) / 2) * dtHours / 1000;
+            dailyTotals[dayKey] += Math.max(0, kwhDelta);
+          }
+          prevTsMs = tsMs;
+          prevPowerWatts = currPowerWatts;
+        } else {
+          dailyTotals[dayKey] += Math.max(0, Number.isFinite(r.value) ? r.value : 0);
+        }
+      }
+    }
+
+    return Object.entries(dailyTotals)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([day, usage]) => ({
+        day,
+        usage: Math.round(usage * 1000) / 1000,
+      }));
   }
 
   async getConsumerBillHistory(consumerId: string) {

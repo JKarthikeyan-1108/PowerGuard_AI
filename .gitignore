@@ -58,3 +58,6 @@ apps/server/prisma/migrations/*/migration_lock.toml
 # Agent Skills
 .agents/
 skills-lock.json
+
+# Supabase CLI temp files
+supabase/.temp/

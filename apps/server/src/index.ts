@@ -10,11 +10,20 @@ const server = http.createServer(app);
 // Initialize Socket.IO
 initSocketIO(server);
 
-// Initialize MQTT Subscriber
-const mqttClient = initMQTTSubscriber(process.env.MQTT_BROKER_URL || 'mqtt://localhost:1883');
+// Initialize optional MQTT Subscriber (disabled cleanly in cloud Supabase-only mode unless configured)
+const mqttClient = config.features.enableMqtt
+  ? initMQTTSubscriber(config.mqtt.brokerUrl)
+  : null;
+if (!mqttClient) {
+  logger.info('MQTT subscriber disabled (set MQTT_BROKER_URL or ENABLE_MQTT=true to enable)');
+}
 
-// Initialize Scheduler
-schedulerService.start();
+// Initialize optional Legacy MySQL Scheduler (disabled in production unless explicitly enabled)
+if (config.features.enableLegacyScheduler) {
+  schedulerService.start();
+} else {
+  logger.info('Legacy MySQL scheduler disabled (set ENABLE_LEGACY_SCHEDULER=true to enable)');
+}
 
 // Start server
 server.listen(config.port, () => {
@@ -27,6 +36,9 @@ server.listen(config.port, () => {
 // Graceful shutdown
 const gracefulShutdown = (signal: string) => {
   logger.info(`${signal} received. Starting graceful shutdown...`);
+  if (mqttClient) {
+    mqttClient.end(true);
+  }
   server.close(() => {
     logger.info('Server closed');
     process.exit(0);
