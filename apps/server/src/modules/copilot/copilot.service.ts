@@ -11,7 +11,7 @@ try {
   if (process.env.GEMINI_API_KEY) {
     aiClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   }
-} catch (error) {
+} catch {
   logger.warn('Failed to initialize GoogleGenAI. AI Copilot will operate in mock mode.');
 }
 
@@ -24,7 +24,7 @@ export class CopilotService {
     role: string,
     organizationId: string | null,
     message: string,
-    history: any[] = []
+    _history: any[] = []
   ): Promise<string> {
     try {
       // 1. Context Gathering (RAG)
@@ -57,15 +57,9 @@ export class CopilotService {
         Use this external data to improve your demand forecasts, energy predictions, and peak load analysis in your answers.`;
         
         contextData += extContext;
-      } catch (err) {
+      } catch {
         logger.warn('Failed to attach external context to AI prompt.');
       }
-
-      // Format history for the Gemini API
-      const formattedHistory = history.map((msg: any) => ({
-        role: msg.role === 'user' ? 'user' : 'model',
-        parts: [{ text: msg.content }]
-      }));
 
       const systemInstruction = `You are PowerGuard AI Copilot, a helpful AI assistant for an enterprise Smart Grid platform. 
       Your goal is to answer queries concisely based on the user's role and data context. Use Markdown formatting.
@@ -73,19 +67,6 @@ export class CopilotService {
 
       // 2. Generate Response
       if (aiClient) {
-        // Use Gemini 3.1 Pro (or similar modern model)
-        const chat = aiClient.chats.create({
-          model: 'gemini-2.5-flash', // Using a standard fast model for chat
-          config: {
-            systemInstruction: systemInstruction,
-            temperature: 0.2
-          }
-        });
-
-        // Seed history if supported (some SDKs require manual array management)
-        // For simplicity with this version of the SDK, we'll append history manually if needed
-        // but let's just send the message with context for a standard call
-        
         const prompt = `Context Reminder: ${contextData}\n\nUser Query: ${message}`;
         const response = await aiClient.models.generateContent({
           model: 'gemini-2.5-flash',

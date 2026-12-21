@@ -7,7 +7,6 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate, AuthRequest } from '../../middleware/authenticate';
 import { authorize } from '../../middleware/authorize';
 import { monitoringService, metricsCollector } from '../../services/monitoring.service';
-import logger from '../../config/logger';
 
 const router = Router();
 

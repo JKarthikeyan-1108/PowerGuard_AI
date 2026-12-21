@@ -1,6 +1,5 @@
 import prisma from '../../config/database';
 import { Prisma } from '@prisma/client';
-import { UpdateAlertStatusDto } from './alerts.types';
 
 export class AlertsRepository {
   async findAlerts(where: Prisma.AlertWhereInput) {

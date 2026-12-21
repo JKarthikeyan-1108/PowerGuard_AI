@@ -51,6 +51,13 @@ export async function POST(req: NextRequest) {
       path: '/',
       maxAge: 7 * 24 * 60 * 60,
     });
+    res.cookies.set('pg_local_session', '1', {
+      httpOnly: false,
+      sameSite: 'lax',
+      secure: isSecureRequest(req),
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60,
+    });
     return res;
   } catch {
     return NextResponse.json({ error: 'Failed to create session' }, { status: 401 });
@@ -61,6 +68,13 @@ export async function DELETE(req: NextRequest) {
   const res = NextResponse.json({ success: true });
   res.cookies.set('access_token', '', {
     httpOnly: true,
+    sameSite: 'lax',
+    secure: isSecureRequest(req),
+    path: '/',
+    maxAge: 0,
+  });
+  res.cookies.set('pg_local_session', '', {
+    httpOnly: false,
     sameSite: 'lax',
     secure: isSecureRequest(req),
     path: '/',

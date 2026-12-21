@@ -66,8 +66,8 @@ export default function SupabaseIoTLoginPage() {
         router.push(nextPath);
         router.refresh();
       }
-    } catch (err: any) {
-      toast.error(err?.message || 'Supabase authentication failed.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Supabase authentication failed.');
     } finally {
       setSubmitting(false);
     }
@@ -88,8 +88,8 @@ export default function SupabaseIoTLoginPage() {
         },
       });
       if (error) throw error;
-    } catch (err: any) {
-      toast.error(err?.message || 'Google OAuth failed.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Google OAuth failed.');
       setSubmitting(false);
     }
   };

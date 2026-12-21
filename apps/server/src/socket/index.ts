@@ -18,7 +18,7 @@ const authenticateSocket = (socket: Socket, next: (err?: Error) => void) => {
     const decoded = jwt.verify(token, config.jwt.secret) as { id: string; email: string; role: string };
     (socket as any).user = decoded;
     next();
-  } catch (err) {
+  } catch {
     next(new Error('Invalid token'));
   }
 };

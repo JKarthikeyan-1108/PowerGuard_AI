@@ -1,6 +1,5 @@
 import prisma from '../../config/database';
 import logger from '../../config/logger';
-import { AppError } from '../../middleware/errorHandler';
 import { Prisma } from '@prisma/client';
 
 export class AuditService {

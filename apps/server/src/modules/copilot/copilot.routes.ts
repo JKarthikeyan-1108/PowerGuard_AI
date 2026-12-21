@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { copilotController } from './copilot.controller';
 import { authenticate } from '../../middleware/authenticate';
-import { requireTenant, optionalTenant } from '../../middleware/tenant';
+import { optionalTenant } from '../../middleware/tenant';
 
 const router = Router();
 

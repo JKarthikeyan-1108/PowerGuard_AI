@@ -35,7 +35,7 @@ export class IntegrationService {
             }
           });
           successCount++;
-        } catch (err) {
+        } catch {
           logger.warn(`Failed to import meter ${row.SerialNumber}`);
           errorCount++;
         }

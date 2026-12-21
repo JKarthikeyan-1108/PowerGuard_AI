@@ -1,9 +1,8 @@
 import mqtt from 'mqtt';
-import { z } from 'zod';
 import logger from '../config/logger';
 import { readingProcessor, ReadingPayload } from './realtime/ReadingProcessor';
 import { alertProcessor, AlertPayload } from './realtime/AlertProcessor';
-import { heartbeatMonitor, HeartbeatPayload } from './realtime/HeartbeatMonitor';
+import { heartbeatMonitor } from './realtime/HeartbeatMonitor';
 import { metricsCollector } from './monitoring.service';
 import { structuredLog } from './structured-logger.service';
 
@@ -87,7 +86,7 @@ export const initMQTTSubscriber = (brokerUrl: string) => {
       let rawPayload;
       try {
         rawPayload = JSON.parse(payloadString);
-      } catch (e) {
+      } catch {
         logger.error(`❌ Invalid JSON on topic ${topic}: ${payloadString}`);
         return;
       }

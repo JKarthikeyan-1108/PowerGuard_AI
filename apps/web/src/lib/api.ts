@@ -71,6 +71,14 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     if (error.response?.status === 401 && !originalRequest._retry) {
+      const isLocalSession =
+        typeof document !== 'undefined' &&
+        document.cookie.split(';').some((cookie) => cookie.trim() === 'pg_local_session=1');
+
+      if (isLocalSession) {
+        return Promise.reject(error);
+      }
+
       originalRequest._retry = true;
 
       try {

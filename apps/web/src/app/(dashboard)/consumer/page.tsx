@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { useAuth } from '@/hooks/use-auth';
 import { useSocket } from '@/providers/SocketProvider';
-import { ChartCard, AreaChartComponent, BarChartComponent, LineChartComponent } from '@/components/charts/Charts';
+import { BarChartComponent, LineChartComponent } from '@/components/charts/Charts';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,9 +14,9 @@ import { DataSourceBadge } from '@/components/shared/DataSourceBadge';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import {
-  Zap, Activity, AlertTriangle, TrendingUp, TrendingDown, Clock, Lightbulb, Bell,
-  Shield, ShieldCheck, ShieldAlert, Receipt, BarChart3, Radio,
-  ArrowRight, Wifi, WifiOff, DollarSign, FileText, Settings, Eye,
+  Zap, Activity, AlertTriangle, TrendingUp, TrendingDown, Bell,
+  Shield, ShieldCheck, ShieldAlert, Receipt,
+  ArrowRight, FileText, Settings,
   CheckCircle2, AlertCircle, Info, CircleDot,
 } from 'lucide-react';
 import type { DashboardStats, EBillPredictionDto } from '@/types';
@@ -122,7 +122,7 @@ export default function ConsumerDashboard() {
 
   useEffect(() => {
     if (!socket) return;
-    const handleNewAlert = (data: any) => {
+    const handleNewAlert = (data: { severity?: string; title?: string; description?: string }) => {
       setLiveAlerts(prev => [{
         type: data.severity || 'INFO',
         title: data.title || data.description || 'New alert',
