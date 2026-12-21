@@ -11,7 +11,9 @@ import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.data.models.User;
 import com.powerguard.app.data.repository.ConsumerRepository;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Shared Consumer ViewModel serving Overview, Live Telemetry, Analytics, Billing, Alerts, and History.
@@ -29,8 +31,10 @@ public class ConsumerViewModel extends ViewModel {
     private final MediatorLiveData<Resource<List<ConsumerModels.MeterReading>>> meterReadingsState = new MediatorLiveData<>();
     private final MediatorLiveData<Resource<List<ConsumerModels.AlertItem>>> alertsState = new MediatorLiveData<>();
     private final MediatorLiveData<Resource<List<ConsumerModels.BillItem>>> billsState = new MediatorLiveData<>();
+    private final MediatorLiveData<Resource<ConsumerModels.EBillPredictionPayload>> ebillPredictionState = new MediatorLiveData<>();
     private final MediatorLiveData<Resource<List<ConsumerModels.TariffPlan>>> tariffsState = new MediatorLiveData<>();
     private final MediatorLiveData<Resource<ConsumerModels.CopilotChatResponse>> copilotState = new MediatorLiveData<>();
+    private final Map<LiveData<?>, LiveData<?>> activeSources = new HashMap<>();
 
     public ConsumerViewModel() {
         this(new ConsumerRepository());
@@ -49,6 +53,7 @@ public class ConsumerViewModel extends ViewModel {
     public LiveData<Resource<List<ConsumerModels.MeterReading>>> getMeterReadingsState() { return meterReadingsState; }
     public LiveData<Resource<List<ConsumerModels.AlertItem>>> getAlertsState() { return alertsState; }
     public LiveData<Resource<List<ConsumerModels.BillItem>>> getBillsState() { return billsState; }
+    public LiveData<Resource<ConsumerModels.EBillPredictionPayload>> getEBillPredictionState() { return ebillPredictionState; }
     public LiveData<Resource<List<ConsumerModels.TariffPlan>>> getTariffsState() { return tariffsState; }
     public LiveData<Resource<ConsumerModels.CopilotChatResponse>> getCopilotState() { return copilotState; }
     public LiveData<List<MeterCacheEntity>> observeCachedMeters() { return repository.observeCachedMeters(); }
@@ -74,13 +79,19 @@ public class ConsumerViewModel extends ViewModel {
 
     public void loadBillingBundle(@NonNull String consumerId) {
         rebind(billsState, repository.getConsumerBills(consumerId));
+        rebind(ebillPredictionState, repository.predictConsumerEBill(consumerId));
         rebind(billChartState, repository.getBillChartHistory());
         rebind(tariffsState, repository.getTariffPlans());
     }
 
     public void loadBillChartOnly() {
+        rebind(ebillPredictionState, repository.predictMyEBill());
         rebind(billChartState, repository.getBillChartHistory());
         rebind(tariffsState, repository.getTariffPlans());
+    }
+
+    public void predictMyEBill() {
+        rebind(ebillPredictionState, repository.predictMyEBill());
     }
 
     public void askCopilot(@NonNull String prompt) {
@@ -88,10 +99,17 @@ public class ConsumerViewModel extends ViewModel {
     }
 
     private <T> void rebind(@NonNull MediatorLiveData<T> target, @NonNull LiveData<T> source) {
+        LiveData<?> previous = activeSources.put(target, source);
+        if (previous != null) {
+            target.removeSource(previous);
+        }
         target.addSource(source, val -> {
             target.setValue(val);
             if (val instanceof Resource<?> && ((Resource<?>) val).status != Resource.Status.LOADING) {
                 target.removeSource(source);
+                if (activeSources.get(target) == source) {
+                    activeSources.remove(target);
+                }
             }
         });
     }

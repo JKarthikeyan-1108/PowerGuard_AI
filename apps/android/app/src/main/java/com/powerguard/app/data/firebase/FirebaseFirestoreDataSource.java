@@ -21,6 +21,7 @@ import com.powerguard.app.data.models.Resource;
 import com.powerguard.app.data.models.User;
 import com.powerguard.app.data.models.UserRole;
 import com.powerguard.app.data.models.UtilityModels;
+import com.powerguard.app.utils.TnpdclTariffCalculator;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -194,7 +195,7 @@ public class FirebaseFirestoreDataSource {
                     overview.highRiskTheftsLast30Days = highRisk;
                     overview.totalConsumptionLast30Days = cumulativeKwh;
                     overview.avgDailyUsage = cumulativeKwh > 0 ? cumulativeKwh / 30.0 : 0.0;
-                    overview.predictedBill = cumulativeKwh * tariff;
+                    overview.predictedBill = TnpdclTariffCalculator.calculate(cumulativeKwh).totalInr;
 
                     if (elevated) {
                         db.collection("users").whereEqualTo("role", "CONSUMER").get()
@@ -257,7 +258,7 @@ public class FirebaseFirestoreDataSource {
                 ? db.collection("readings").limit(20)
                 : db.collection("readings").whereEqualTo("consumerId", uid).limit(20);
         q.get().addOnSuccessListener(snap -> {
-            List<ConsumerModels.MeterReading> readings = mapAndSortReadings(snap);
+            List<ConsumerModels.MeterReading> readings = mapAndSortReadingsChronological(snap);
             if (readings.isEmpty()) {
                 liveData.postValue(Resource.empty("No real-time readings recorded yet."));
                 return;
@@ -291,27 +292,15 @@ public class FirebaseFirestoreDataSource {
                 ? db.collection("readings").limit(60)
                 : db.collection("readings").whereEqualTo("consumerId", uid).limit(60);
         q.get().addOnSuccessListener(snap -> {
-            List<ConsumerModels.MeterReading> readings = mapAndSortReadings(snap);
+            List<ConsumerModels.MeterReading> readings = mapAndSortReadingsChronological(snap);
             if (readings.isEmpty()) {
                 liveData.postValue(Resource.empty("No consumption history available."));
                 return;
             }
-            Map<String, Double> byDay = new LinkedHashMap<>();
-            for (ConsumerModels.MeterReading r : readings) {
-                String day = (r.timestamp != null && r.timestamp.length() >= 10)
-                        ? r.timestamp.substring(5, 10)
-                        : "Today";
-                double kwhSlice = Math.max(0.1, r.value / 1000.0);
-                byDay.put(day, byDay.getOrDefault(day, 0.0) + kwhSlice);
-            }
-            List<ConsumerModels.ConsumptionPoint> out = new ArrayList<>();
-            for (Map.Entry<String, Double> e : byDay.entrySet()) {
-                ConsumerModels.ConsumptionPoint pt = new ConsumerModels.ConsumptionPoint();
-                pt.day = e.getKey();
-                pt.usage = e.getValue();
-                out.add(pt);
-            }
-            liveData.postValue(Resource.success(out));
+            List<ConsumerModels.ConsumptionPoint> out = aggregateDailyConsumptionChronological(readings);
+            liveData.postValue(out.isEmpty()
+                    ? Resource.empty("No consumption history available.")
+                    : Resource.success(out));
         }).addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null)));
         return liveData;
     }
@@ -352,8 +341,8 @@ public class FirebaseFirestoreDataSource {
                             } else {
                                 ConsumerModels.BillChartPoint cur = new ConsumerModels.BillChartPoint();
                                 cur.month = "Current";
-                                cur.previous = kwh * rate;
-                                cur.predicted = kwh * rate * 1.04;
+                                cur.previous = TnpdclTariffCalculator.calculate(kwh).totalInr;
+                                cur.predicted = TnpdclTariffCalculator.calculate(kwh * 1.15).totalInr;
                                 liveData.postValue(Resource.success(Collections.singletonList(cur)));
                             }
                         })
@@ -391,6 +380,67 @@ public class FirebaseFirestoreDataSource {
         return liveData;
     }
 
+    public LiveData<Resource<ConsumerModels.EBillPredictionPayload>> predictConsumerEBill() {
+        MutableLiveData<Resource<ConsumerModels.EBillPredictionPayload>> liveData = new MutableLiveData<>();
+        FirebaseFirestore db = FirebaseClientProvider.getFirestore();
+        String uid = currentUid();
+        if (db == null || uid == null) {
+            liveData.setValue(Resource.error("Firestore unavailable.", null));
+            return liveData;
+        }
+        liveData.setValue(Resource.loading(null));
+
+        db.collection("meters").whereEqualTo("consumerId", uid).get().addOnSuccessListener(meterSnap -> {
+            double cumulativeKwh = 0.0;
+            for (DocumentSnapshot d : meterSnap.getDocuments()) {
+                cumulativeKwh += FirestoreMapper.dbl(d.getData(), "cumulativeEnergyKwh", 0.0);
+            }
+            java.util.Calendar cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+            ConsumerModels.CycleWindow cycle = computeBiMonthlyCycleWindow(cal);
+            double dailyAvg = cumulativeKwh / cycle.elapsedDays;
+            double predRemaining = Math.round(dailyAvg * cycle.remainingDays * 100.0) / 100.0;
+            double predTotal = Math.round((cumulativeKwh + predRemaining) * 100.0) / 100.0;
+
+            ConsumerModels.EBillPredictionPayload payload = new ConsumerModels.EBillPredictionPayload();
+            payload.consumerId = uid;
+            payload.tariffCategory = "LT-IA Domestic";
+            payload.cycle = cycle;
+
+            ConsumerModels.TelemetrySummary tel = new ConsumerModels.TelemetrySummary();
+            tel.authoritativeProvenance = "LIVE";
+            tel.consumedKwh = cumulativeKwh;
+            tel.dailyAverageKwh = Math.round(dailyAvg * 100.0) / 100.0;
+            payload.telemetry = tel;
+
+            payload.currentEstimate = TnpdclTariffCalculator.calculate(cumulativeKwh);
+
+            ConsumerModels.CyclePredictionDetails pred = new ConsumerModels.CyclePredictionDetails();
+            pred.predictedRemainingKwh = predRemaining;
+            pred.predictedTotalKwh = predTotal;
+            pred.dailyAverageKwh = tel.dailyAverageKwh;
+            pred.likelyToExceed500 = predTotal > 500.0;
+            pred.modelUsed = "FirestoreCyclePace+TnpdclEngine-v1.0";
+            pred.predictedBill = TnpdclTariffCalculator.calculate(predTotal);
+            payload.prediction = pred;
+
+            List<ConsumerModels.BillingAlert> alerts = new ArrayList<>();
+            if (cumulativeKwh >= 425.0 || predTotal > 500.0) {
+                ConsumerModels.BillingAlert a = new ConsumerModels.BillingAlert();
+                a.type = predTotal > 500.0 ? "THRESHOLD_EXCEEDED" : "THRESHOLD_APPROACHING";
+                a.severity = cumulativeKwh > 500.0 ? "CRITICAL" : "HIGH";
+                a.title = predTotal > 500.0
+                        ? String.format(Locale.US, "Projected to Exceed 500 Units (%.1f kWh)", predTotal)
+                        : String.format(Locale.US, "Approaching 500-Unit Subsidy Cliff (%.1f kWh)", cumulativeKwh);
+                a.description = "Crossing 500 units shifts subsidy from 200 to 100 free units (+₹478.40 jump from 500u to 501u).";
+                alerts.add(a);
+            }
+            payload.alerts = alerts;
+            liveData.postValue(Resource.success(payload));
+        }).addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null)));
+
+        return liveData;
+    }
+
     public LiveData<Resource<List<ConsumerModels.TariffPlan>>> getTariffPlans() {
         MutableLiveData<Resource<List<ConsumerModels.TariffPlan>>> liveData = new MutableLiveData<>();
         FirebaseFirestore db = FirebaseClientProvider.getFirestore();
@@ -406,14 +456,14 @@ public class FirebaseFirestoreDataSource {
             }
             if (plans.isEmpty()) {
                 ConsumerModels.TariffPlan defaultPlan = new ConsumerModels.TariffPlan();
-                defaultPlan.id = "DOMESTIC_SLAB";
-                defaultPlan.name = "Domestic Smart Grid Slab";
-                defaultPlan.type = "DOMESTIC_SLAB";
-                defaultPlan.baseRate = 7.5;
-                defaultPlan.peakRate = 9.0;
-                defaultPlan.offPeakRate = 6.0;
-                defaultPlan.peakStartHour = 18;
-                defaultPlan.peakEndHour = 22;
+                defaultPlan.id = "TNPDCL-LT-IA-2026-V1";
+                defaultPlan.name = "TNPDCL LT-IA Domestic Bi-Monthly (2026 Initial)";
+                defaultPlan.type = "LT-IA Domestic (INR)";
+                defaultPlan.baseRate = 4.70;
+                defaultPlan.peakRate = 8.40;
+                defaultPlan.offPeakRate = 0.00;
+                defaultPlan.peakStartHour = 0;
+                defaultPlan.peakEndHour = 24;
                 plans.add(defaultPlan);
             }
             liveData.postValue(Resource.success(plans));
@@ -593,8 +643,9 @@ public class FirebaseFirestoreDataSource {
         liveData.setValue(Resource.loading(null));
         DocumentReference ref = db.collection("alerts").document(alertId);
         ref.update("status", status)
-                .addOnSuccessListener(unused -> ref.get().addOnSuccessListener(doc ->
-                        liveData.postValue(Resource.success(FirestoreMapper.mapAlert(doc)))))
+                .addOnSuccessListener(unused -> ref.get()
+                        .addOnSuccessListener(doc -> liveData.postValue(Resource.success(FirestoreMapper.mapAlert(doc))))
+                        .addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null))))
                 .addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null)));
         return liveData;
     }
@@ -733,7 +784,8 @@ public class FirebaseFirestoreDataSource {
 
         db.collection("incidents").document(id).set(docMap)
                 .addOnSuccessListener(unused -> db.collection("incidents").document(id).get()
-                        .addOnSuccessListener(doc -> liveData.postValue(Resource.success(FirestoreMapper.mapIncident(doc)))))
+                        .addOnSuccessListener(doc -> liveData.postValue(Resource.success(FirestoreMapper.mapIncident(doc))))
+                        .addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null))))
                 .addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null)));
         return liveData;
     }
@@ -748,8 +800,9 @@ public class FirebaseFirestoreDataSource {
         liveData.setValue(Resource.loading(null));
         DocumentReference ref = db.collection("incidents").document(id);
         ref.update("status", status)
-                .addOnSuccessListener(unused -> ref.get().addOnSuccessListener(doc ->
-                        liveData.postValue(Resource.success(FirestoreMapper.mapIncident(doc)))))
+                .addOnSuccessListener(unused -> ref.get()
+                        .addOnSuccessListener(doc -> liveData.postValue(Resource.success(FirestoreMapper.mapIncident(doc))))
+                        .addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null))))
                 .addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null)));
         return liveData;
     }
@@ -845,8 +898,9 @@ public class FirebaseFirestoreDataSource {
         liveData.setValue(Resource.loading(null));
         DocumentReference ref = db.collection("meters").document(meterId);
         ref.update("status", status)
-                .addOnSuccessListener(unused -> ref.get().addOnSuccessListener(doc ->
-                        liveData.postValue(Resource.success(FirestoreMapper.mapMeterItem(doc)))))
+                .addOnSuccessListener(unused -> ref.get()
+                        .addOnSuccessListener(doc -> liveData.postValue(Resource.success(FirestoreMapper.mapMeterItem(doc))))
+                        .addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null))))
                 .addOnFailureListener(e -> liveData.postValue(Resource.error(msgOf(e), null)));
         return liveData;
     }
@@ -1008,12 +1062,151 @@ public class FirebaseFirestoreDataSource {
     }
 
     @NonNull
+    public static ConsumerModels.CycleWindow computeBiMonthlyCycleWindow(@NonNull java.util.Calendar cal) {
+        int year = cal.get(java.util.Calendar.YEAR);
+        int monthZeroBased = cal.get(java.util.Calendar.MONTH);
+        int dayOfMonth = Math.max(1, cal.get(java.util.Calendar.DAY_OF_MONTH));
+        int cycleStartMonth = (monthZeroBased / 2) * 2;
+
+        java.util.Calendar month1 = (java.util.Calendar) cal.clone();
+        month1.set(year, cycleStartMonth, 1, 0, 0, 0);
+        int daysInMonth1 = month1.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+
+        java.util.Calendar month2 = (java.util.Calendar) cal.clone();
+        month2.set(year, cycleStartMonth + 1, 1, 0, 0, 0);
+        int daysInMonth2 = month2.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+
+        int totalDays = Math.max(1, daysInMonth1 + daysInMonth2);
+        int rawElapsed = (monthZeroBased % 2 == 0) ? dayOfMonth : (daysInMonth1 + dayOfMonth);
+        int elapsedDays = Math.max(1, Math.min(totalDays, rawElapsed));
+        int remainingDays = Math.max(0, totalDays - elapsedDays);
+
+        ConsumerModels.CycleWindow cycle = new ConsumerModels.CycleWindow();
+        cycle.label = "Current Bi-Monthly Cycle";
+        cycle.totalDays = totalDays;
+        cycle.elapsedDays = elapsedDays;
+        cycle.remainingDays = remainingDays;
+        return cycle;
+    }
+
+    @NonNull
+    public static List<ConsumerModels.ConsumptionPoint> aggregateDailyConsumptionChronological(
+            @NonNull List<ConsumerModels.MeterReading> readings
+    ) {
+        if (readings.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<ConsumerModels.MeterReading> ordered = new ArrayList<>(readings);
+        ordered.sort((a, b) -> safeStr(a.timestamp).compareTo(safeStr(b.timestamp)));
+
+        Map<String, Double> byDay = new LinkedHashMap<>();
+        for (ConsumerModels.MeterReading r : ordered) {
+            byDay.putIfAbsent(dayBucketOf(r.timestamp), 0.0);
+        }
+        Map<String, List<ConsumerModels.MeterReading>> byMeter = new LinkedHashMap<>();
+        for (ConsumerModels.MeterReading r : ordered) {
+            String key = safeStr(r.meterId);
+            byMeter.computeIfAbsent(key, k -> new ArrayList<>()).add(r);
+        }
+
+        for (List<ConsumerModels.MeterReading> meterReadings : byMeter.values()) {
+            for (int i = 0; i < meterReadings.size(); i++) {
+                ConsumerModels.MeterReading curr = meterReadings.get(i);
+                String day = dayBucketOf(curr.timestamp);
+                if (i == 0) {
+                    continue;
+                }
+                ConsumerModels.MeterReading prev = meterReadings.get(i - 1);
+                double deltaKwh = computeIntervalKwh(prev, curr);
+                if (deltaKwh > 0.0) {
+                    byDay.put(day, byDay.getOrDefault(day, 0.0) + deltaKwh);
+                }
+            }
+        }
+
+        List<ConsumerModels.ConsumptionPoint> out = new ArrayList<>();
+        for (Map.Entry<String, Double> e : byDay.entrySet()) {
+            ConsumerModels.ConsumptionPoint pt = new ConsumerModels.ConsumptionPoint();
+            pt.day = e.getKey();
+            pt.usage = Math.round(e.getValue() * 1000.0) / 1000.0;
+            out.add(pt);
+        }
+        return out;
+    }
+
+    private static double computeIntervalKwh(
+            @NonNull ConsumerModels.MeterReading prev,
+            @NonNull ConsumerModels.MeterReading curr
+    ) {
+        if (prev.cumulativeEnergyKwh != null
+                && curr.cumulativeEnergyKwh != null
+                && Double.isFinite(prev.cumulativeEnergyKwh)
+                && Double.isFinite(curr.cumulativeEnergyKwh)
+                && curr.cumulativeEnergyKwh >= prev.cumulativeEnergyKwh) {
+            return curr.cumulativeEnergyKwh - prev.cumulativeEnergyKwh;
+        }
+        Long prevMs = parseIsoTimestampMs(prev.timestamp);
+        Long currMs = parseIsoTimestampMs(curr.timestamp);
+        if (prevMs == null || currMs == null || currMs <= prevMs) {
+            return 0.0;
+        }
+        double dtHours = Math.min(24.0, (currMs - prevMs) / 3_600_000.0);
+        double w0 = Double.isFinite(prev.value) ? Math.max(0.0, prev.value) : 0.0;
+        double w1 = Double.isFinite(curr.value) ? Math.max(0.0, curr.value) : 0.0;
+        return ((w0 + w1) / 2.0) * dtHours / 1000.0;
+    }
+
+    @NonNull
+    private static String dayBucketOf(@Nullable String timestamp) {
+        if (timestamp != null && timestamp.length() >= 10) {
+            return timestamp.substring(5, 10);
+        }
+        return "Today";
+    }
+
+    @Nullable
+    private static Long parseIsoTimestampMs(@Nullable String timestamp) {
+        if (timestamp == null || timestamp.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return java.time.Instant.parse(timestamp.trim()).toEpochMilli();
+        } catch (Exception ignored) {
+            // Try fallback format without zone (e.g. "yyyy-MM-dd HH:mm" or "yyyy-MM-dd'T'HH:mm:ss")
+        }
+        String[] patterns = {"yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm"};
+        for (String pattern : patterns) {
+            try {
+                java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat(pattern, Locale.US);
+                fmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                java.util.Date parsed = fmt.parse(timestamp.trim());
+                if (parsed != null) {
+                    return parsed.getTime();
+                }
+            } catch (Exception ignored) {
+                // continue
+            }
+        }
+        return null;
+    }
+
+    @NonNull
     private List<ConsumerModels.MeterReading> mapAndSortReadings(@NonNull QuerySnapshot snap) {
         List<ConsumerModels.MeterReading> list = new ArrayList<>();
         for (DocumentSnapshot doc : snap.getDocuments()) {
             list.add(FirestoreMapper.mapReading(doc));
         }
         list.sort((a, b) -> safeStr(b.timestamp).compareTo(safeStr(a.timestamp)));
+        return list;
+    }
+
+    @NonNull
+    private List<ConsumerModels.MeterReading> mapAndSortReadingsChronological(@NonNull QuerySnapshot snap) {
+        List<ConsumerModels.MeterReading> list = new ArrayList<>();
+        for (DocumentSnapshot doc : snap.getDocuments()) {
+            list.add(FirestoreMapper.mapReading(doc));
+        }
+        list.sort((a, b) -> safeStr(a.timestamp).compareTo(safeStr(b.timestamp)));
         return list;
     }
 

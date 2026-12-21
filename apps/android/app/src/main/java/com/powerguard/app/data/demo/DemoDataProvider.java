@@ -92,9 +92,9 @@ public final class DemoDataProvider {
         o.totalConsumers = 18;
         o.activeAlerts = 2;
         o.highRiskTheftsLast30Days = 3;
-        o.totalConsumptionLast30Days = 384.6;
-        o.predictedBill = 64.80;
-        o.avgDailyUsage = 12.8;
+        o.totalConsumptionLast30Days = 365.0;
+        o.predictedBill = 2376.00; // TNPDCL LT-IA predicted bi-monthly bill for 540 kWh
+        o.avgDailyUsage = 9.13;
         return o;
     }
 
@@ -206,24 +206,26 @@ public final class DemoDataProvider {
     public static List<ConsumerModels.BillItem> createBills() {
         ConsumerModels.BillItem b = new ConsumerModels.BillItem();
         b.id = "sim-bill-1";
-        b.billingPeriod = "2026-11";
-        b.totalUsageKwh = 372.4;
-        b.peakUsageKwh = 148.0;
-        b.offPeakUsageKwh = 224.4;
-        b.baseCost = 22.00;
-        b.peakCost = 26.64;
-        b.offPeakCost = 17.95;
-        b.totalAmount = 66.59;
-        b.dueDate = "2026-12-15";
-        b.status = "SIMULATED";
+        b.billingPeriod = "2026-09-01";
+        b.totalUsageKwh = 470.0;
+        b.peakUsageKwh = 0.0;
+        b.offPeakUsageKwh = 470.0;
+        b.baseCost = 0.00;
+        b.peakCost = 0.00;
+        b.offPeakCost = 1381.00;
+        b.totalAmount = 1381.00;
+        b.totalPaise = 138100L;
+        b.currency = "INR";
+        b.dueDate = "2026-11-15";
+        b.status = "PAID";
         return Collections.singletonList(b);
     }
 
     @NonNull
     public static List<ConsumerModels.BillChartPoint> createBillChart() {
-        String[] months = {"Jul", "Aug", "Sep", "Oct", "Nov", "Dec*"};
-        double[] prev = {58.2, 62.4, 60.1, 64.0, 66.6, 0.0};
-        Double[] pred = {null, null, null, null, 65.1, 64.8};
+        String[] months = {"Jan-Feb", "Mar-Apr", "May-Jun", "Jul-Aug", "Sep-Oct", "Nov-Dec*"};
+        double[] prev = {940.0, 1255.0, 1570.0, 1381.0, 1444.0, 775.5};
+        Double[] pred = {null, null, null, null, 1420.0, 2376.0};
         List<ConsumerModels.BillChartPoint> list = new ArrayList<>();
         for (int i = 0; i < months.length; i++) {
             ConsumerModels.BillChartPoint p = new ConsumerModels.BillChartPoint();
@@ -238,23 +240,111 @@ public final class DemoDataProvider {
     @NonNull
     public static List<ConsumerModels.TariffPlan> createTariffs() {
         ConsumerModels.TariffPlan t = new ConsumerModels.TariffPlan();
-        t.id = "sim-tariff-1";
-        t.name = "Smart Grid Residential TOU (Simulated)";
-        t.type = "TIME_OF_USE";
-        t.baseRate = 0.14;
-        t.peakRate = 0.18;
-        t.offPeakRate = 0.09;
-        t.peakStartHour = 18;
-        t.peakEndHour = 22;
+        t.id = "default-tnpdcl-lt-ia-2026-v1";
+        t.name = "TNPDCL LT-IA Domestic Bi-Monthly (2026 Schedule)";
+        t.type = "LT-IA Domestic (INR)";
+        t.baseRate = 4.70;
+        t.peakRate = 8.40;
+        t.offPeakRate = 0.00;
+        t.peakStartHour = 0;
+        t.peakEndHour = 24;
         return Collections.singletonList(t);
+    }
+
+    @NonNull
+    public static ConsumerModels.EBillPredictionPayload createEBillPrediction() {
+        ConsumerModels.EBillPredictionPayload payload = new ConsumerModels.EBillPredictionPayload();
+        payload.consumerId = "demo-consumer-tn";
+        payload.tariffCategory = "LT-IA Domestic";
+
+        ConsumerModels.CycleWindow cycle = new ConsumerModels.CycleWindow();
+        cycle.label = "Bi-Monthly Cycle (Demo)";
+        cycle.totalDays = 60;
+        cycle.elapsedDays = 40;
+        cycle.remainingDays = 20;
+        payload.cycle = cycle;
+
+        ConsumerModels.TelemetrySummary telemetry = new ConsumerModels.TelemetrySummary();
+        telemetry.authoritativeProvenance = "SIMULATED";
+        telemetry.consumedKwh = 365.0;
+        telemetry.dailyAverageKwh = 9.13;
+        payload.telemetry = telemetry;
+
+        ConsumerModels.TariffVersionSummary ver = new ConsumerModels.TariffVersionSummary();
+        ver.id = "default-tnpdcl-lt-ia-2026-v1";
+        ver.code = "TNPDCL-LT-IA-2026-V1";
+        ver.name = "TNPDCL LT-IA Domestic (Initial 2026)";
+        ver.verificationStatus = "PENDING_REGULATORY_VERIFICATION";
+
+        ConsumerModels.CliffImpact cliff = new ConsumerModels.CliffImpact();
+        cliff.thresholdUnits = 500;
+        cliff.cliffJumpPaise = 47840L;
+        cliff.cliffJumpInr = 478.40;
+        cliff.explanation = "Crossing 500 units drops free subsidy from 200 to 100 units (+₹478.40 cliff jump).";
+
+        ConsumerModels.TariffCalculationResult current = new ConsumerModels.TariffCalculationResult();
+        current.currency = "INR";
+        current.billedUnitsKwh = 365.0;
+        current.eligibilityBranch = "LOW_UPTO_500";
+        current.eligibilityLabel = "<= 500 units (200 free units)";
+        current.freeUnitsConsumed = 200.0;
+        current.totalPaise = 77550L; // 165 * 4.70
+        current.totalInr = 775.50;
+        current.tariffVersion = ver;
+        current.cliffImpact = cliff;
+        payload.currentEstimate = current;
+
+        ConsumerModels.SlabLine s1 = new ConsumerModels.SlabLine();
+        s1.label = "0–100"; s1.consumedUnits = 100; s1.ratePaise = 0; s1.chargePaise = 0; s1.chargeInr = 0; s1.isFreeSlab = true;
+        ConsumerModels.SlabLine s2 = new ConsumerModels.SlabLine();
+        s2.label = "101–400"; s2.consumedUnits = 300; s2.ratePaise = 470; s2.chargePaise = 141000; s2.chargeInr = 1410; s2.isFreeSlab = false;
+        ConsumerModels.SlabLine s3 = new ConsumerModels.SlabLine();
+        s3.label = "401–500"; s3.consumedUnits = 100; s3.ratePaise = 630; s3.chargePaise = 63000; s3.chargeInr = 630; s3.isFreeSlab = false;
+        ConsumerModels.SlabLine s4 = new ConsumerModels.SlabLine();
+        s4.label = "501–600"; s4.consumedUnits = 40; s4.ratePaise = 840; s4.chargePaise = 33600; s4.chargeInr = 336; s4.isFreeSlab = false;
+
+        ConsumerModels.TariffCalculationResult predBill = new ConsumerModels.TariffCalculationResult();
+        predBill.currency = "INR";
+        predBill.billedUnitsKwh = 540.0;
+        predBill.eligibilityBranch = "HIGH_ABOVE_500";
+        predBill.eligibilityLabel = "> 500 units (100 free units)";
+        predBill.freeUnitsConsumed = 100.0;
+        predBill.totalPaise = 237600L; // 1410 + 630 + 336
+        predBill.totalInr = 2376.00;
+        predBill.slabs = Arrays.asList(s1, s2, s3, s4);
+        predBill.tariffVersion = ver;
+        predBill.cliffImpact = cliff;
+
+        ConsumerModels.CyclePredictionDetails pred = new ConsumerModels.CyclePredictionDetails();
+        pred.predictedRemainingKwh = 175.0;
+        pred.predictedTotalKwh = 540.0;
+        pred.dailyAverageKwh = 9.13;
+        pred.likelyToExceed500 = true;
+        pred.modelUsed = "DemoSimulatedPreview-v1.0";
+        pred.predictedBill = predBill;
+        payload.prediction = pred;
+
+        ConsumerModels.PreviousCycleSummary prev = new ConsumerModels.PreviousCycleSummary();
+        prev.usageKwh = 470.0;
+        prev.totalInr = 1381.00;
+        prev.amountDeltaInr = 995.00;
+        payload.previousCycle = prev;
+
+        ConsumerModels.BillingAlert alert = new ConsumerModels.BillingAlert();
+        alert.type = "THRESHOLD_EXCEEDED";
+        alert.severity = "HIGH";
+        alert.title = "Projected to Exceed 500 Units (540.0 kWh)";
+        alert.description = "Crossing 500 units reduces free units from 200 to 100 (+₹478.40 jump at unit 501).";
+        payload.alerts = Collections.singletonList(alert);
+        return payload;
     }
 
     @NonNull
     public static ConsumerModels.CopilotChatResponse createCopilotReply(@NonNull String prompt) {
         ConsumerModels.CopilotChatResponse resp = new ConsumerModels.CopilotChatResponse();
-        resp.reply = "[SIMULATED DEMO COPILOT] Based on your preview profile (~12.8 kWh/day, predicted bill $64.80), "
-                + "most peak draw occurs between 18:00 and 22:00. Regarding \"" + prompt + "\", "
-                + "shifting high-wattage loads outside peak hours reduces tariff cost without sacrificing comfort.";
+        resp.reply = "[SIMULATED DEMO COPILOT] Based on your TNPDCL LT-IA preview (~9.13 kWh/day, predicted bi-monthly e-bill ₹2,376.00 at 540 kWh), "
+                + "keeping total cycle consumption at or below 500 units preserves 200 free units and avoids the +₹478.40 subsidy cliff. Regarding \""
+                + prompt + "\", reducing daily heavy appliance runtime by ~2 kWh keeps your cycle in the lower slab branch.";
         return resp;
     }
 

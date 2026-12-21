@@ -1,6 +1,7 @@
 import { PrismaClient, UserStatus, MeterType, MeterStatus, AlertType, AlertSeverity, AlertStatus, RiskLevel, ReadingSource, ReportType } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import { tariffVersionService } from '../src/modules/billing/tariff.service';
 
 const prisma = new PrismaClient();
 
@@ -33,6 +34,10 @@ async function main() {
     prisma.alert.deleteMany(),
     prisma.notification.deleteMany(),
     prisma.auditLog.deleteMany(),
+    prisma.tariffAuditLog.deleteMany(),
+    prisma.tariffSlabRule.deleteMany(),
+    prisma.tariffVersion.deleteMany(),
+    prisma.meterLifecycleEvent.deleteMany(),
     prisma.systemLog.deleteMany(),
     prisma.report.deleteMany(),
     prisma.setting.deleteMany(),
@@ -299,6 +304,10 @@ async function main() {
     });
   }
   await prisma.recommendation.createMany({ data: recData });
+
+  // ── Initial Configurable TNPDCL LT-IA Tariff Schedule ────────
+  console.log('⚡ Seeding initial TNPDCL LT-IA Domestic tariff schedule...');
+  await tariffVersionService.ensureInitialScheduleSeeded('seed-script');
 
   console.log('\n✅ Enterprise Seed completed successfully!');
 }

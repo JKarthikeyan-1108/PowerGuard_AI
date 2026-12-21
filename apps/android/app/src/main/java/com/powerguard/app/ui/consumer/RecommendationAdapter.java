@@ -50,11 +50,16 @@ public class RecommendationAdapter extends RecyclerView.Adapter<RecommendationAd
             holder.binding.tvRecSavings.setVisibility(View.VISIBLE);
             holder.binding.tvRecSavings.setText(holder.itemView.getContext().getString(
                     R.string.consumer_rec_savings_fmt,
-                    EnergyFormatter.formatCurrency(item.estimatedSavings)
+                    formatSavingsValue(item.estimatedSavings)
             ));
         } else {
             holder.binding.tvRecSavings.setVisibility(View.GONE);
         }
+    }
+
+    @NonNull
+    public static String formatSavingsValue(double estimatedSavings) {
+        return EnergyFormatter.formatInr(estimatedSavings);
     }
 
     @Override

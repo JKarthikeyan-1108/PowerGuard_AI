@@ -19,7 +19,8 @@ import {
   ArrowRight, Wifi, WifiOff, DollarSign, FileText, Settings, Eye,
   CheckCircle2, AlertCircle, Info, CircleDot,
 } from 'lucide-react';
-import type { DashboardStats } from '@/types';
+import type { DashboardStats, EBillPredictionDto } from '@/types';
+import { formatInrFromPaise } from '@/lib/tnpdclTariff';
 
 // ── Role Route Helper ───────────────────────────────
 function getRoleRoute(role: string | undefined) {
@@ -180,10 +181,24 @@ export default function ConsumerDashboard() {
     }
   });
 
+  const { data: ebill, isLoading: isEbillLoading, isError: isEbillError } = useQuery<EBillPredictionDto>({
+    queryKey: ['consumer-ebill-overview'],
+    queryFn: async () => {
+      const { data } = await api.get('/billing/predict');
+      return data.data;
+    },
+    retry: false,
+  });
+
   // Computed KPI values
   const currentPower = stats?.avgDailyUsage ? (stats.avgDailyUsage / 8).toFixed(2) : '2.84';
-  const todayConsumption = stats?.avgDailyUsage?.toFixed(2) || '8.42';
-  const predictedBill = stats?.predictedBill?.toFixed(0) || '1,842';
+  const todayConsumption =
+    ebill?.prediction?.dailyAverageKwh?.toFixed(2) ||
+    stats?.avgDailyUsage?.toFixed(2) ||
+    '8.42';
+  const predictedBillDisplay = ebill?.prediction?.predictedBill
+    ? formatInrFromPaise(ebill.prediction.predictedBill.totalPaise)
+    : `₹${stats?.predictedBill ? stats.predictedBill.toFixed(0) : '0'}`;
   const securityStatus = (stats?.activeAlerts || 0) > 0 ? 'WARNING' : 'SAFE';
 
   // ── Loading State ───────────────
@@ -260,12 +275,15 @@ export default function ConsumerDashboard() {
           delay={1}
         />
         <KpiCard
-          title="Predicted Monthly Bill"
-          value={`₹${predictedBill}`}
+          title="Predicted Bi-Monthly e-Bill"
+          value={predictedBillDisplay}
           icon={Receipt}
           iconBg="bg-[#0F4C81]/10"
           iconColor="text-[#0F4C81]"
-          subMetrics={[{ label: '', value: 'Expected bill for current month' }]}
+          subMetrics={[{
+            label: '',
+            value: ebill?.prediction?.predictedBill?.eligibilityLabel || 'TNPDCL LT-IA Domestic (INR)',
+          }]}
           delay={2}
         />
         <KpiCard
@@ -459,17 +477,27 @@ export default function ConsumerDashboard() {
         <Card className="border-gray-100 dark:border-border/50">
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-base font-semibold text-[#1F2937] dark:text-foreground">Predicted Electricity Bill</CardTitle>
-            <span className="text-[11px] text-gray-400 dark:text-muted-foreground">This Month ▾</span>
+            <span className="text-[11px] text-gray-400 dark:text-muted-foreground">Bi-Monthly ▾</span>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div>
-                <p className="text-[10px] text-gray-400 dark:text-muted-foreground">Estimated Bill</p>
-                <p className="text-xl font-bold text-[#0F4C81]">₹{predictedBill}</p>
+                <p className="text-[10px] text-gray-400 dark:text-muted-foreground">Estimated e-Bill</p>
+                <p className="text-xl font-bold text-[#0F4C81]">{predictedBillDisplay}</p>
               </div>
               <div>
-                <p className="text-[10px] text-gray-400 dark:text-muted-foreground">Expected Range</p>
-                <p className="text-sm font-bold text-[#1F2937] dark:text-foreground">₹1,700 - ₹1,950</p>
+                <p className="text-[10px] text-gray-400 dark:text-muted-foreground">Subsidy / Range</p>
+                <p className="text-sm font-bold text-[#1F2937] dark:text-foreground">
+                  {isEbillLoading
+                    ? 'Loading forecast...'
+                    : isEbillError || !ebill
+                      ? 'Unavailable'
+                      : ebill.prediction.uncertaintyRangeKwh
+                        ? `${ebill.prediction.uncertaintyRangeKwh.low_kwh}–${ebill.prediction.uncertaintyRangeKwh.high_kwh} kWh`
+                        : ebill.prediction.likelyToExceed500
+                          ? '> 500u cliff active'
+                          : '≤ 500u (200 free)'}
+                </p>
               </div>
             </div>
             <LineChartComponent

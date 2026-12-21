@@ -207,6 +207,173 @@ export interface AuthResponse {
   user: User;
 }
 
+export interface TariffSlabConfigDto {
+  branch: 'LOW_UPTO_500' | 'HIGH_ABOVE_500';
+  fromUnit: number;
+  toUnit: number | null;
+  ratePaise: number;
+  isFreeSlab: boolean;
+  sortOrder: number;
+}
+
+export interface TariffVersionDto {
+  id: string;
+  code: string;
+  name: string;
+  state: string;
+  discom: string;
+  consumerCategory: string;
+  billingFrequency: string;
+  currency: 'INR';
+  versionNumber: number;
+  status: 'DRAFT' | 'APPROVED' | 'SUPERSEDED' | 'ARCHIVED';
+  verificationStatus: 'PENDING_REGULATORY_VERIFICATION' | 'VERIFIED' | 'SUPERSEDED';
+  regulatoryOrderRef?: string | null;
+  notes?: string | null;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  fixedChargePaise: number;
+  taxRateBps: number;
+  lowBranchMaxUnits: number;
+  lowBranchFreeUnits: number;
+  highBranchFreeUnits: number;
+  slabs: TariffSlabConfigDto[];
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+}
+
+export interface CalculatedSlabLineDto {
+  branch: 'LOW_UPTO_500' | 'HIGH_ABOVE_500';
+  fromUnit: number;
+  toUnit: number | null;
+  label: string;
+  consumedUnits: number;
+  ratePaise: number;
+  rateInr: number;
+  chargePaise: number;
+  chargeInr: number;
+  isFreeSlab: boolean;
+}
+
+export interface TariffCalculationDto {
+  currency: 'INR';
+  consumerCategory: string;
+  billingFrequency: string;
+  rawInputUnitsKwh: number;
+  billedUnitsKwh: number;
+  unitRoundingMode: string;
+  eligibilityBranch: 'LOW_UPTO_500' | 'HIGH_ABOVE_500';
+  eligibilityLabel: string;
+  freeUnitsAllowance: number;
+  freeUnitsConsumed: number;
+  slabs: CalculatedSlabLineDto[];
+  energyChargesPaise: number;
+  energyChargesInr: number;
+  fixedChargesPaise: number;
+  fixedChargesInr: number;
+  taxRateBps: number;
+  taxChargesPaise: number;
+  taxChargesInr: number;
+  totalPaise: number;
+  totalInr: number;
+  tariffVersion: {
+    id: string;
+    code: string;
+    name: string;
+    versionNumber: number;
+    status: string;
+    verificationStatus: string;
+    regulatoryOrderRef: string | null;
+    effectiveFrom: string;
+  };
+  cliffImpact: {
+    thresholdUnits: number;
+    atThresholdTotalPaise: number;
+    aboveThresholdFirstUnitTotalPaise: number;
+    cliffJumpPaise: number;
+    cliffJumpInr: number;
+    lostSubsidyUnits: number;
+    explanation: string;
+  };
+}
+
+export interface BillingAlertDto {
+  type:
+    | 'THRESHOLD_APPROACHING'
+    | 'THRESHOLD_EXCEEDED'
+    | 'HIGH_CONSUMPTION'
+    | 'BUDGET_EXCEEDED'
+    | 'ANOMALY_DETECTED';
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  title: string;
+  description: string;
+  financialImpactPaise?: number;
+  metadata?: Record<string, any>;
+}
+
+export interface EBillPredictionDto {
+  consumerId: string;
+  accountNumber: string;
+  tariffCategory: string;
+  cycle: {
+    start: string;
+    end: string;
+    label: string;
+    totalDays: number;
+    elapsedDays: number;
+    remainingDays: number;
+  };
+  telemetry: {
+    authoritativeProvenance: 'LIVE' | 'SIMULATED' | 'CACHED' | 'NONE';
+    consumedKwh: number;
+    liveKwh: number;
+    simulatedKwh: number;
+    cachedKwh: number;
+    mixedProvenanceDetected: boolean;
+    dailyAverageKwh: number;
+    quality: {
+      duplicateCount: number;
+      outOfOrderCount: number;
+      missingGapCount: number;
+      implicitResetCount: number;
+      explicitResetCount: number;
+      meterReplacementCount: number;
+      warnings: string[];
+    };
+  };
+  currentEstimate: TariffCalculationDto;
+  previousCycle: {
+    billId: string | null;
+    billingPeriod: string | null;
+    usageKwh: number | null;
+    totalInr: number | null;
+    totalPaise: number | null;
+    reconciledActualInr: number | null;
+    usageDeltaKwh: number | null;
+    amountDeltaInr: number | null;
+  } | null;
+  cycleBudgetInr: number | null;
+  cycleBudgetPaise: number | null;
+  prediction: {
+    predictedRemainingKwh: number;
+    predictedTotalKwh: number;
+    dailyAverageKwh: number;
+    projectedDailyKwh: number;
+    likelyToExceed500: boolean;
+    unitsTo500Threshold: number;
+    modelUsed: string;
+    uncertaintyRangeKwh: {
+      low_kwh: number;
+      high_kwh: number;
+      half_width_kwh: number;
+      confidence_level: number;
+    } | null;
+    evaluationMetrics: Record<string, any>;
+    predictedBill: TariffCalculationDto;
+  };
+  alerts: BillingAlertDto[];
+}
+
 // Sidebar navigation
 export interface NavItem {
   title: string;

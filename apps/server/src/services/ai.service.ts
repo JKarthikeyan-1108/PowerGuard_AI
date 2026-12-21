@@ -16,10 +16,28 @@ export class AIService {
         frequency,
         power_factor: powerFactor,
         timestamp: new Date().toISOString()
-      });
+      }, { timeout: 5000 });
       return response.data;
     } catch (error: any) {
       logger.error(`AI Engine Theft Predict Error: ${error.message}`);
+      return null;
+    }
+  }
+
+  async predictCycleConsumption(payload: {
+    consumer_id: string;
+    actual_consumed_kwh: number;
+    elapsed_days: number;
+    remaining_days: number;
+    recent_daily_kwh?: number[];
+    previous_cycle_kwh?: number | null;
+    threshold_units?: number;
+  }) {
+    try {
+      const response = await axios.post(`${AI_URL}/predict-cycle`, payload, { timeout: 5000 });
+      return response.data;
+    } catch (error: any) {
+      logger.warn(`AI Engine Cycle Predict unavailable (${error.message}); using deterministic fallback`);
       return null;
     }
   }
@@ -31,7 +49,7 @@ export class AIService {
         historical_usage: historicalUsage,
         tariff_rate: tariffRate,
         avg_temp: avgTemp
-      });
+      }, { timeout: 5000 });
       return response.data;
     } catch (error: any) {
       logger.error(`AI Engine Bill Predict Error: ${error.message}`);
@@ -44,7 +62,7 @@ export class AIService {
       const response = await axios.post(`${AI_URL}/forecast`, {
         area_id: areaId,
         historical_demand: historicalDemand
-      });
+      }, { timeout: 5000 });
       return response.data;
     } catch (error: any) {
       logger.error(`AI Engine Forecast Error: ${error.message}`);
@@ -59,7 +77,7 @@ export class AIService {
         avg_daily_usage: avgDailyUsage,
         peak_ratio: peakRatio,
         night_ratio: nightRatio
-      });
+      }, { timeout: 5000 });
       return response.data;
     } catch (error: any) {
       logger.error(`AI Engine Clustering Error: ${error.message}`);
@@ -69,7 +87,17 @@ export class AIService {
 
   async getRecommendations(consumerId: string, avgDailyUsage: number, peakRatio: number, nightRatio: number) {
     try {
-      const response = await axios.get(`${AI_URL}/recommendations/${consumerId}?avg_daily_usage=${avgDailyUsage}&peak_ratio=${peakRatio}&night_ratio=${nightRatio}`);
+      const response = await axios.get(
+        `${AI_URL}/recommendations/${encodeURIComponent(consumerId)}`,
+        {
+          params: {
+            avg_daily_usage: avgDailyUsage,
+            peak_ratio: peakRatio,
+            night_ratio: nightRatio,
+          },
+          timeout: 5000,
+        }
+      );
       return response.data;
     } catch (error: any) {
       logger.error(`AI Engine Recommendation Error: ${error.message}`);

@@ -55,6 +55,7 @@
     <string name="auth_last_name_hint">Last name</string>
     <string name="auth_phone_hint">Mobile number (e.g. 9876543210)</string>
     <string name="auth_country_code_hint">Code</string>
+    <string name="auth_default_country_code">+91 (IN)</string>
     <string name="auth_resend_otp">Resend OTP</string>
     <string name="auth_resend_otp_cooldown">Resend in %1$ds</string>
     <string name="auth_address_hint">Street address</string>
@@ -140,6 +141,7 @@
     <string name="consumer_copilot_hint">Ask about bills, peak load, or alerts…</string>
     <string name="consumer_copilot_ask">Ask AI</string>
     <string name="consumer_billing_title">Current Billing Summary</string>
+    <string name="consumer_tnpdcl_predictor_title">TNPDCL LT-IA Current e-Bill Predictor (INR)</string>
     <string name="consumer_billing_chart_title">Bill History vs AI Prediction</string>
     <string name="consumer_tariff_title">Active Tariff Plan</string>
     <string name="consumer_last_updated">Updated: %1$s</string>

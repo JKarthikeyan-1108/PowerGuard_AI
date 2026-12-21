@@ -17,6 +17,8 @@ public class EnergyFormatterTest {
         assertEquals("50.00", EnergyFormatter.formatFrequency(50.0));
         assertEquals("0.98", EnergyFormatter.formatPowerFactor(0.981));
         assertEquals("$61.59", EnergyFormatter.formatCurrency(61.59));
+        assertEquals("₹2,048.40", EnergyFormatter.formatInrFromPaise(204840L));
+        assertEquals("₹1,570.00", EnergyFormatter.formatCurrencyWithCode(1570.0, "INR"));
     }
 
     @Test
@@ -24,5 +26,30 @@ public class EnergyFormatterTest {
         assertEquals(98, EnergyFormatter.computeEfficiencyScore(0.98, 0));
         assertEquals(78, EnergyFormatter.computeEfficiencyScore(0.98, 2));
         assertEquals(0, EnergyFormatter.computeEfficiencyScore(0.2, 5));
+        assertEquals(0, EnergyFormatter.computeEfficiencyScore(Double.NaN, 0));
+    }
+
+    @Test
+    public void formatsNegativeAndNonFiniteCurrenciesCleanly() {
+        assertEquals("-₹50.00", EnergyFormatter.formatInr(-50.0));
+        assertEquals("-₹1,570.00", EnergyFormatter.formatInr(-1570.0));
+        assertEquals("-₹50.00", EnergyFormatter.formatInrFromPaise(-5000L));
+        assertEquals("-₹50.00", EnergyFormatter.formatCurrencyWithCode(-50.0, "INR"));
+        assertEquals("-$50.00", EnergyFormatter.formatCurrency(-50.0));
+        assertEquals("-$50.00", EnergyFormatter.formatCurrencyWithCode(-50.0, "USD"));
+
+        assertEquals("₹0.00", EnergyFormatter.formatInr(-0.001));
+        assertEquals("$0.00", EnergyFormatter.formatCurrency(-0.001));
+
+        assertEquals("₹0.00", EnergyFormatter.formatInr(Double.NaN));
+        assertEquals("₹0.00", EnergyFormatter.formatInr(Double.POSITIVE_INFINITY));
+        assertEquals("₹0.00", EnergyFormatter.formatInr(Double.NEGATIVE_INFINITY));
+        assertEquals("$0.00", EnergyFormatter.formatCurrency(Double.NaN));
+        assertEquals("$0.00", EnergyFormatter.formatCurrency(Double.POSITIVE_INFINITY));
+        assertEquals("$0.00", EnergyFormatter.formatCurrency(Double.NEGATIVE_INFINITY));
+        assertEquals("₹0.00", EnergyFormatter.formatCurrencyWithCode(Double.NaN, "INR"));
+
+        assertEquals("0.0", EnergyFormatter.formatVoltage(Double.NaN));
+        assertEquals("0.00", EnergyFormatter.formatPowerKw(Double.POSITIVE_INFINITY));
     }
 }

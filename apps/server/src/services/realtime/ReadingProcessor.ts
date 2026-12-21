@@ -1,4 +1,4 @@
-import { ReadingSource, MeterStatus, AlertType, AlertSeverity, AlertStatus } from '@prisma/client';
+import { ReadingSource, ReadingProvenance, MeterStatus, AlertType, AlertSeverity, AlertStatus, RiskLevel } from '@prisma/client';
 import prisma from '../../config/database';
 import logger from '../../config/logger';
 import { getIO } from '../../socket';
@@ -8,11 +8,44 @@ import { pushService } from '../push.service';
 export interface ReadingPayload {
   serialNumber: string;
   value: number;
+  cumulativeKwh?: number;
+  energy?: number;
+  cumulativeEnergyKwh?: number;
   voltage?: number;
   current?: number;
   powerFactor?: number;
   frequency?: number;
   timestamp?: string;
+  provenance?: 'LIVE' | 'SIMULATED' | 'CACHED';
+  source?: ReadingSource;
+}
+
+const AI_RISK_LEVEL_MAP: Record<string, RiskLevel> = {
+  LOW: RiskLevel.LOW,
+  NORMAL: RiskLevel.LOW,
+  SAFE: RiskLevel.LOW,
+  'LOW RISK': RiskLevel.LOW,
+  MODERATE: RiskLevel.MODERATE,
+  MEDIUM: RiskLevel.MODERATE,
+  'MEDIUM RISK': RiskLevel.MODERATE,
+  WARNING: RiskLevel.MODERATE,
+  HIGH: RiskLevel.HIGH,
+  'HIGH RISK': RiskLevel.HIGH,
+  SUSPICIOUS: RiskLevel.HIGH,
+  ANOMALY: RiskLevel.HIGH,
+  CRITICAL: RiskLevel.CRITICAL,
+  SEVERE: RiskLevel.CRITICAL,
+  'CRITICAL RISK': RiskLevel.CRITICAL,
+  THEFT: RiskLevel.CRITICAL,
+};
+
+/**
+ * Normalizes heterogeneous AI risk_level strings to Prisma's RiskLevel enum so
+ * persistence never throws a Prisma validation error on non-canonical labels.
+ */
+export function mapAiRiskLevel(rawRiskLevel?: string | null): RiskLevel {
+  const normalized = (rawRiskLevel || '').trim().toUpperCase().replace(/[_-]+/g, ' ');
+  return AI_RISK_LEVEL_MAP[normalized] ?? RiskLevel.MODERATE;
 }
 
 export class ReadingProcessor {
@@ -38,12 +71,19 @@ export class ReadingProcessor {
         return;
       }
 
-      // Data Validation: exclude invalid readings before storage
+      const cumulativeKwh = payload.cumulativeKwh ?? payload.energy ?? payload.cumulativeEnergyKwh ?? undefined;
+      const readingTimestamp = payload.timestamp ? new Date(payload.timestamp) : new Date();
+
+      // Data Validation: exclude invalid readings before storage or meter state updates
       if (
-        (payload.voltage !== undefined && (payload.voltage < 0 || payload.voltage > 500)) ||
-        (payload.current !== undefined && (payload.current < 0 || payload.current > 200)) ||
-        (payload.frequency !== undefined && (payload.frequency < 30 || payload.frequency > 70)) ||
-        (payload.value < 0)
+        (payload.voltage !== undefined && (!Number.isFinite(payload.voltage) || payload.voltage < 0 || payload.voltage > 500)) ||
+        (payload.current !== undefined && (!Number.isFinite(payload.current) || payload.current < 0 || payload.current > 200)) ||
+        (payload.frequency !== undefined && (!Number.isFinite(payload.frequency) || payload.frequency < 30 || payload.frequency > 70)) ||
+        (payload.powerFactor !== undefined && (!Number.isFinite(payload.powerFactor) || payload.powerFactor < 0 || payload.powerFactor > 1)) ||
+        !Number.isFinite(payload.value) ||
+        payload.value < 0 ||
+        (cumulativeKwh !== undefined && (!Number.isFinite(cumulativeKwh) || cumulativeKwh < 0)) ||
+        Number.isNaN(readingTimestamp.getTime())
       ) {
         logger.warn(`[ReadingProcessor] Invalid reading dropped for meter ${payload.serialNumber}: ${JSON.stringify(payload)}`);
         return;
@@ -55,17 +95,45 @@ export class ReadingProcessor {
         data: { status: MeterStatus.ACTIVE }
       });
 
-      // Insert Reading
+      const provenance: ReadingProvenance =
+        payload.provenance === 'SIMULATED'
+          ? ReadingProvenance.SIMULATED
+          : payload.provenance === 'CACHED'
+          ? ReadingProvenance.CACHED
+          : ReadingProvenance.LIVE;
+      const source: ReadingSource =
+        payload.source ||
+        (provenance === ReadingProvenance.SIMULATED
+          ? ReadingSource.ESTIMATED
+          : provenance === ReadingProvenance.CACHED
+          ? ReadingSource.CACHED
+          : ReadingSource.SMART_METER);
+
+      // Deduplicate identical cumulative reading timestamp within the same meter stream
+      const existingDuplicate = await prisma.meterReading.findFirst({
+        where: {
+          meterId: meter.id,
+          timestamp: readingTimestamp,
+          provenance,
+          ...(cumulativeKwh !== undefined ? { cumulativeKwh } : { value: payload.value }),
+        },
+        select: { id: true },
+      });
+
+      // Insert Reading (flagging duplicates rather than silently inflating counters)
       const reading = await prisma.meterReading.create({
         data: {
           meterId: meter.id,
           value: payload.value,
+          cumulativeKwh,
           voltage: payload.voltage,
           current: payload.current,
           powerFactor: payload.powerFactor,
           frequency: payload.frequency,
-          timestamp: payload.timestamp ? new Date(payload.timestamp) : new Date(),
-          source: ReadingSource.SMART_METER,
+          timestamp: readingTimestamp,
+          source,
+          provenance,
+          isDuplicate: Boolean(existingDuplicate),
           isAnomaly: false, // Update below if theft is detected
         }
       });
@@ -82,15 +150,19 @@ export class ReadingProcessor {
       );
 
       if (aiResult) {
-        const isAnomaly = ['HIGH', 'CRITICAL', 'Suspicious', 'High Risk'].includes(aiResult.risk_level) || 
-                          ['Meter Tampering', 'Electricity Theft'].includes(aiResult.explanation);
+        const mappedRiskLevel = mapAiRiskLevel(aiResult.risk_level);
+        const isAnomaly =
+          mappedRiskLevel === RiskLevel.HIGH ||
+          mappedRiskLevel === RiskLevel.CRITICAL ||
+          ['Meter Tampering', 'Electricity Theft'].includes(aiResult.explanation);
+        const probabilityRaw = Number(aiResult.probability ?? aiResult.confidence ?? 0);
 
         // Save theft prediction to DB
         await prisma.theftPrediction.create({
           data: {
             meterId: meter.id,
-            probability: aiResult.probability || aiResult.confidence,
-            riskLevel: aiResult.risk_level,
+            probability: Number.isFinite(probabilityRaw) ? probabilityRaw : 0,
+            riskLevel: mappedRiskLevel,
             modelVersion: 'v1.0',
             features: aiResult.feature_importance,
             verified: false
@@ -102,8 +174,11 @@ export class ReadingProcessor {
             where: { id: reading.id },
             data: { isAnomaly: true }
           });
-          
-          const alertSeverity = aiResult.risk_level === 'High Risk' ? AlertSeverity.CRITICAL : AlertSeverity.HIGH;
+
+          const alertSeverity =
+            mappedRiskLevel === RiskLevel.CRITICAL || aiResult.risk_level === 'High Risk'
+              ? AlertSeverity.CRITICAL
+              : AlertSeverity.HIGH;
           const alertTitle = aiResult.risk_level === 'High Risk' ? 'Critical Consumption Anomaly' : 'Suspicious Load Pattern';
           const alertDesc = `Meter ${payload.serialNumber} shows ${aiResult.risk_level} risk. ${aiResult.explanation || ''} Confidence: ${((aiResult.confidence || 0.9) * 100).toFixed(1)}%`;
 

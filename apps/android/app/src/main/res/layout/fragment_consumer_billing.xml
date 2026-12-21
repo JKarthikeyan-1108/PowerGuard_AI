@@ -64,6 +64,77 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardTnpdclPredictor"
+                style="@style/Widget.PowerGuard.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pg_space_md"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/pg_space_md">
+
+                    <TextView
+                        style="@style/TextAppearance.PowerGuard.KpiLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/consumer_tnpdcl_predictor_title"
+                        android:textColor="@color/pg_analytics_blue" />
+
+                    <TextView
+                        android:id="@+id/tvPredictedFinalBill"
+                        style="@style/TextAppearance.PowerGuard.Display"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_xs"
+                        android:textColor="@color/pg_text_primary"
+                        tools:text="Predicted Final: ₹2,376.00" />
+
+                    <TextView
+                        android:id="@+id/tvPredictorMeta"
+                        style="@style/TextAppearance.PowerGuard.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_xs"
+                        android:textColor="@color/pg_text_secondary"
+                        tools:text="Actual: 365.0 kWh · Predicted: 540.0 kWh · Daily avg: 9.13 kWh/d · 20 days left" />
+
+                    <TextView
+                        android:id="@+id/tvSubsidyAndPrevCycle"
+                        style="@style/TextAppearance.PowerGuard.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_xs"
+                        android:textColor="@color/pg_text_secondary"
+                        tools:text="Subsidy: > 500 units (100 free) · Prev cycle: ₹1,381.00 (470.0 kWh)" />
+
+                    <TextView
+                        android:id="@+id/tvThresholdAlertBanner"
+                        style="@style/TextAppearance.PowerGuard.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_sm"
+                        android:textColor="@color/pg_status_warning"
+                        android:visibility="gone"
+                        tools:text="500-Unit Cliff Alert: Crossing 500 units adds +₹478.40 immediately."
+                        tools:visibility="visible" />
+
+                    <TextView
+                        android:id="@+id/tvSlabBreakdownDetails"
+                        style="@style/TextAppearance.PowerGuard.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/pg_space_sm"
+                        android:textColor="@color/pg_text_secondary"
+                        tools:text="0–100: ₹0.00 | 101–400: ₹1,410.00 | 401–500: ₹630.00 | 501–600: ₹336.00" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <com.powerguard.app.ui.components.StateView
                 android:id="@+id/billingStateView"
                 android:layout_width="match_parent"

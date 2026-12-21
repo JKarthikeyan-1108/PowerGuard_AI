@@ -153,6 +153,26 @@ public class ConsumerRepository {
         return enqueueList(apiService.getConsumerBills(consumerId));
     }
 
+    public LiveData<Resource<ConsumerModels.EBillPredictionPayload>> predictConsumerEBill(@NonNull String consumerId) {
+        if (DemoDataProvider.isDemoMode()) {
+            return DemoDataProvider.liveSuccess(DemoDataProvider.createEBillPrediction());
+        }
+        if (useFirebase) {
+            return firestoreDataSource.predictConsumerEBill();
+        }
+        return enqueueEnvelope(apiService.predictConsumerEBill(consumerId));
+    }
+
+    public LiveData<Resource<ConsumerModels.EBillPredictionPayload>> predictMyEBill() {
+        if (DemoDataProvider.isDemoMode()) {
+            return DemoDataProvider.liveSuccess(DemoDataProvider.createEBillPrediction());
+        }
+        if (useFirebase) {
+            return firestoreDataSource.predictConsumerEBill();
+        }
+        return enqueueEnvelope(apiService.predictMyEBill());
+    }
+
     public LiveData<Resource<List<ConsumerModels.TariffPlan>>> getTariffPlans() {
         if (DemoDataProvider.isDemoMode()) return DemoDataProvider.liveSuccess(DemoDataProvider.createTariffs());
         if (useFirebase) return firestoreDataSource.getTariffPlans();

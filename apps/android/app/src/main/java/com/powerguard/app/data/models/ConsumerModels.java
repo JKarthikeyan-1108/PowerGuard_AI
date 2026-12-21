@@ -98,6 +98,9 @@ public final class ConsumerModels {
 
         @SerializedName("isAnomaly")
         public boolean isAnomaly;
+
+        @SerializedName("cumulativeEnergyKwh")
+        public Double cumulativeEnergyKwh;
     }
 
     public static class AlertItem {
@@ -157,6 +160,12 @@ public final class ConsumerModels {
         @SerializedName("totalAmount")
         public double totalAmount;
 
+        @SerializedName("totalPaise")
+        public Long totalPaise;
+
+        @SerializedName("currency")
+        public String currency;
+
         @SerializedName("dueDate")
         public String dueDate;
 
@@ -188,6 +197,185 @@ public final class ConsumerModels {
 
         @SerializedName("peakEndHour")
         public int peakEndHour;
+    }
+
+    public static class SlabLine {
+        @SerializedName("branch")
+        public String branch;
+
+        @SerializedName("label")
+        public String label;
+
+        @SerializedName("consumedUnits")
+        public double consumedUnits;
+
+        @SerializedName("ratePaise")
+        public long ratePaise;
+
+        @SerializedName("chargePaise")
+        public long chargePaise;
+
+        @SerializedName("chargeInr")
+        public double chargeInr;
+
+        @SerializedName("isFreeSlab")
+        public boolean isFreeSlab;
+    }
+
+    public static class TariffVersionSummary {
+        @SerializedName("id")
+        public String id;
+
+        @SerializedName("code")
+        public String code;
+
+        @SerializedName("name")
+        public String name;
+
+        @SerializedName("verificationStatus")
+        public String verificationStatus;
+    }
+
+    public static class CliffImpact {
+        @SerializedName("thresholdUnits")
+        public int thresholdUnits;
+
+        @SerializedName("cliffJumpPaise")
+        public long cliffJumpPaise;
+
+        @SerializedName("cliffJumpInr")
+        public double cliffJumpInr;
+
+        @SerializedName("explanation")
+        public String explanation;
+    }
+
+    public static class TariffCalculationResult {
+        @SerializedName("currency")
+        public String currency;
+
+        @SerializedName("billedUnitsKwh")
+        public double billedUnitsKwh;
+
+        @SerializedName("eligibilityBranch")
+        public String eligibilityBranch;
+
+        @SerializedName("eligibilityLabel")
+        public String eligibilityLabel;
+
+        @SerializedName("freeUnitsConsumed")
+        public double freeUnitsConsumed;
+
+        @SerializedName("totalPaise")
+        public long totalPaise;
+
+        @SerializedName("totalInr")
+        public double totalInr;
+
+        @SerializedName("slabs")
+        public List<SlabLine> slabs;
+
+        @SerializedName("tariffVersion")
+        public TariffVersionSummary tariffVersion;
+
+        @SerializedName("cliffImpact")
+        public CliffImpact cliffImpact;
+    }
+
+    public static class CycleWindow {
+        @SerializedName("label")
+        public String label;
+
+        @SerializedName("totalDays")
+        public int totalDays;
+
+        @SerializedName("elapsedDays")
+        public int elapsedDays;
+
+        @SerializedName("remainingDays")
+        public int remainingDays;
+    }
+
+    public static class TelemetrySummary {
+        @SerializedName("authoritativeProvenance")
+        public String authoritativeProvenance;
+
+        @SerializedName("consumedKwh")
+        public double consumedKwh;
+
+        @SerializedName("dailyAverageKwh")
+        public double dailyAverageKwh;
+    }
+
+    public static class PreviousCycleSummary {
+        @SerializedName("usageKwh")
+        public Double usageKwh;
+
+        @SerializedName("totalInr")
+        public Double totalInr;
+
+        @SerializedName("amountDeltaInr")
+        public Double amountDeltaInr;
+    }
+
+    public static class CyclePredictionDetails {
+        @SerializedName("predictedRemainingKwh")
+        public double predictedRemainingKwh;
+
+        @SerializedName("predictedTotalKwh")
+        public double predictedTotalKwh;
+
+        @SerializedName("dailyAverageKwh")
+        public double dailyAverageKwh;
+
+        @SerializedName("likelyToExceed500")
+        public boolean likelyToExceed500;
+
+        @SerializedName("modelUsed")
+        public String modelUsed;
+
+        @SerializedName("predictedBill")
+        public TariffCalculationResult predictedBill;
+    }
+
+    public static class BillingAlert {
+        @SerializedName("type")
+        public String type;
+
+        @SerializedName("severity")
+        public String severity;
+
+        @SerializedName("title")
+        public String title;
+
+        @SerializedName("description")
+        public String description;
+    }
+
+    public static class EBillPredictionPayload {
+        @SerializedName("consumerId")
+        public String consumerId;
+
+        @SerializedName("tariffCategory")
+        public String tariffCategory;
+
+        @SerializedName("cycle")
+        public CycleWindow cycle;
+
+        @SerializedName("telemetry")
+        public TelemetrySummary telemetry;
+
+        @SerializedName("currentEstimate")
+        public TariffCalculationResult currentEstimate;
+
+        @SerializedName("previousCycle")
+        public PreviousCycleSummary previousCycle;
+
+        @SerializedName("prediction")
+        public CyclePredictionDetails prediction;
+
+        @SerializedName("alerts")
+        public List<BillingAlert> alerts;
     }
 
     public static class RecommendationItem {

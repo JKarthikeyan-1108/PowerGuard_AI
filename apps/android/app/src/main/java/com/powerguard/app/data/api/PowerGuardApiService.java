@@ -91,6 +91,14 @@ public interface PowerGuardApiService {
     @GET("billing/consumer/{consumerId}")
     Call<ApiResponse<List<ConsumerModels.BillItem>>> getConsumerBills(@Path("consumerId") String consumerId);
 
+    @GET("billing/consumer/{consumerId}/predict")
+    Call<ApiResponse<ConsumerModels.EBillPredictionPayload>> predictConsumerEBill(
+            @Path("consumerId") String consumerId
+    );
+
+    @GET("billing/predict")
+    Call<ApiResponse<ConsumerModels.EBillPredictionPayload>> predictMyEBill();
+
     @GET("billing/tariffs")
     Call<ApiResponse<List<ConsumerModels.TariffPlan>>> getTariffPlans();
 

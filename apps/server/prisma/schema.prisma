@@ -49,6 +49,9 @@ enum AlertType {
   TRANSFORMER_OVERLOAD
   OUTAGE
   SYSTEM_ERROR
+  THRESHOLD_APPROACHING
+  THRESHOLD_EXCEEDED
+  BUDGET_EXCEEDED
 }
 
 enum AlertSeverity {
@@ -93,6 +96,33 @@ enum ReadingSource {
   MANUAL
   ESTIMATED
   IOT_SENSOR
+  CACHED
+}
+
+enum ReadingProvenance {
+  LIVE
+  SIMULATED
+  CACHED
+}
+
+enum TariffVersionStatus {
+  DRAFT
+  APPROVED
+  SUPERSEDED
+  ARCHIVED
+}
+
+enum TariffVerificationStatus {
+  PENDING_REGULATORY_VERIFICATION
+  VERIFIED
+  SUPERSEDED
+}
+
+enum MeterLifecycleEventType {
+  DEVICE_RESTART
+  METER_REPLACEMENT
+  COUNTER_RESET
+  CYCLE_BOUNDARY
 }
 
 enum ReportType {
@@ -355,6 +385,8 @@ model ConsumerProfile {
   tariffPlanId   String?
   tariffRate     Float     @default(5.0) // Fallback rate
   connectionType MeterType @default(RESIDENTIAL)
+  tariffCategory String    @default("LT-IA Domestic")
+  cycleBudgetPaise Int?    // Consumer configurable bi-monthly budget threshold in paise
   connectedSince DateTime  @default(now())
   organizationId String?
 
@@ -495,16 +527,19 @@ model DeviceConfig {
 }
 
 model MeterReading {
-  id          String        @id @default(uuid())
-  meterId     String
-  value       Float
-  voltage     Float?
-  current     Float?
-  powerFactor Float?
-  frequency   Float?
-  timestamp   DateTime      @default(now())
-  source      ReadingSource @default(SMART_METER)
-  isAnomaly   Boolean       @default(false)
+  id            String            @id @default(uuid())
+  meterId       String
+  value         Float             // Incremental or legacy kWh delta/power metric
+  cumulativeKwh Float?            // PZEM-004T cumulative energy register (kWh)
+  voltage       Float?
+  current       Float?
+  powerFactor   Float?
+  frequency     Float?
+  timestamp     DateTime          @default(now())
+  source        ReadingSource     @default(SMART_METER)
+  provenance    ReadingProvenance @default(LIVE)
+  isAnomaly     Boolean           @default(false)
+  isDuplicate   Boolean           @default(false)
 
   createdAt DateTime  @default(now())
   deletedAt DateTime? // Archival logic
@@ -515,6 +550,7 @@ model MeterReading {
   @@index([meterId])
   @@index([timestamp])
   @@index([meterId, timestamp(sort: Desc)])
+  @@index([meterId, provenance, timestamp])
   @@index([isAnomaly])
   @@map("meter_readings")
 }
@@ -612,15 +648,27 @@ model Recommendation {
 }
 
 model BillPrediction {
-  id              String   @id @default(uuid())
-  consumerId      String
-  month           DateTime
-  predictedAmount Float
-  actualAmount    Float?
-  predictedUsage  Float
-  actualUsage     Float?
-  modelVersion    String
-  confidence      Float?
+  id                    String    @id @default(uuid())
+  consumerId            String
+  month                 DateTime
+  cycleStart            DateTime?
+  cycleEnd              DateTime?
+  tariffVersionId       String?
+  predictedAmount       Float
+  predictedPaise        Int?
+  actualAmount          Float?
+  predictedUsage        Float
+  actualUsage           Float?
+  actualConsumedKwh     Float?
+  predictedRemainingKwh Float?
+  dailyAverageKwh       Float?
+  remainingDays         Int?
+  eligibilityBranch     String?
+  crossingRisk500       Boolean   @default(false)
+  financialImpactPaise  Int?
+  provenanceSummary     Json?
+  modelVersion          String
+  confidence            Float?
 
   createdAt DateTime  @default(now())
   deletedAt DateTime?
@@ -630,6 +678,7 @@ model BillPrediction {
 
   @@index([consumerId])
   @@index([month])
+  @@index([cycleStart, cycleEnd])
   @@map("bill_predictions")
 }
 
@@ -973,27 +1022,130 @@ model TariffPlan {
 }
 
 model Bill {
-  id              String   @id @default(uuid())
-  consumerId      String
-  billingPeriod   DateTime // e.g., "2026-08-01"
-  totalUsageKwh   Float
-  peakUsageKwh    Float
-  offPeakUsageKwh Float
-  baseCost        Float
-  peakCost        Float
-  offPeakCost     Float
-  totalAmount     Float
-  dueDate         DateTime
-  status          String   @default("PENDING") // PENDING, PAID, OVERDUE
+  id                    String    @id @default(uuid())
+  consumerId            String
+  billingPeriod         DateTime  // e.g., "2026-08-01"
+  cycleStart            DateTime?
+  cycleEnd              DateTime?
+  billingDays           Int       @default(60)
+  currency              String    @default("INR")
+  tariffVersionId       String?
+  eligibilityBranch     String?
+  freeUnitsApplied      Float     @default(0)
+  totalUsageKwh         Float
+  peakUsageKwh          Float
+  offPeakUsageKwh       Float
+  baseCost              Float
+  peakCost              Float
+  offPeakCost           Float
+  totalAmount           Float
+  energyChargesPaise    Int       @default(0)
+  fixedChargesPaise     Int       @default(0)
+  taxChargesPaise       Int       @default(0)
+  totalPaise            Int       @default(0)
+  slabBreakdownJson     Json?
+  provenanceBreakdown   Json?
+  budgetLimitPaise      Int?
+  reconciledActualPaise Int?
+  reconciledActualUnits Float?
+  reconciledAt          DateTime?
+  reconciliationNotes   String?   @db.Text
+  dueDate               DateTime
+  status                String    @default("PENDING") // PENDING, PAID, OVERDUE
 
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  consumer        ConsumerProfile @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  consumer      ConsumerProfile @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  tariffVersion TariffVersion?  @relation(fields: [tariffVersionId], references: [id], onDelete: SetNull)
 
   @@index([consumerId])
   @@index([billingPeriod])
+  @@index([tariffVersionId])
   @@map("bills")
+}
+
+model TariffVersion {
+  id                  String                   @id @default(uuid())
+  code                String                   @unique // Immutable identifier e.g. TNPDCL-LT-IA-2026-V1
+  name                String
+  state               String                   @default("Tamil Nadu")
+  discom              String                   @default("TNPDCL")
+  consumerCategory    String                   @default("LT-IA Domestic")
+  billingFrequency    String                   @default("BI_MONTHLY")
+  currency            String                   @default("INR")
+  versionNumber       Int
+  status              TariffVersionStatus      @default(DRAFT)
+  verificationStatus  TariffVerificationStatus @default(PENDING_REGULATORY_VERIFICATION)
+  regulatoryOrderRef  String?
+  notes               String?                  @db.Text
+  effectiveFrom       DateTime
+  effectiveTo         DateTime?
+  fixedChargePaise    Int                      @default(0)
+  taxRateBps          Int                      @default(0) // Basis points (100 = 1%)
+  lowBranchMaxUnits   Int                      @default(500)
+  lowBranchFreeUnits  Int                      @default(200)
+  highBranchFreeUnits Int                      @default(100)
+  createdBy           String?
+  approvedBy          String?
+  approvedAt          DateTime?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  slabs     TariffSlabRule[]
+  auditLogs TariffAuditLog[]
+  bills     Bill[]
+
+  @@index([consumerCategory, status, effectiveFrom])
+  @@map("tariff_versions")
+}
+
+model TariffSlabRule {
+  id              String   @id @default(uuid())
+  tariffVersionId String
+  branch          String   // LOW_UPTO_500 | HIGH_ABOVE_500
+  fromUnit        Int
+  toUnit          Int?
+  ratePaise       Int
+  isFreeSlab      Boolean  @default(false)
+  sortOrder       Int
+  createdAt       DateTime @default(now())
+
+  tariffVersion TariffVersion @relation(fields: [tariffVersionId], references: [id], onDelete: Cascade)
+
+  @@index([tariffVersionId, branch, sortOrder])
+  @@map("tariff_slab_rules")
+}
+
+model TariffAuditLog {
+  id              String   @id @default(uuid())
+  tariffVersionId String
+  action          String   // CREATED | APPROVED | SUBSIDY_UPDATED | VERIFICATION_UPDATED | ARCHIVED | CLONED
+  actorId         String?
+  summary         String   @db.Text
+  snapshotJson    Json
+  regulatoryRef   String?
+  createdAt       DateTime @default(now())
+
+  tariffVersion TariffVersion @relation(fields: [tariffVersionId], references: [id], onDelete: Cascade)
+
+  @@index([tariffVersionId, createdAt])
+  @@map("tariff_audit_logs")
+}
+
+model MeterLifecycleEvent {
+  id                 String                  @id @default(uuid())
+  meterId            String
+  eventType          MeterLifecycleEventType
+  previousReadingKwh Float?
+  newBaselineKwh     Float                   @default(0)
+  effectiveAt        DateTime
+  notes              String?                 @db.Text
+  recordedBy         String?
+  createdAt          DateTime                @default(now())
+
+  @@index([meterId, effectiveAt])
+  @@map("meter_lifecycle_events")
 }
 
 model NotificationQueue {

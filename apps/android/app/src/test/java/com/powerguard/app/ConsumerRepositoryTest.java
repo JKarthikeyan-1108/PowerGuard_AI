@@ -95,6 +95,34 @@ public class ConsumerRepositoryTest {
         verify(meterCacheDao, timeout(1000)).upsertAll(anyList());
     }
 
+    @Test
+    public void parsesTnpdclEBillPredictionPayload() throws Exception {
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody("{\"success\":true,\"data\":{\"consumerId\":\"c1\",\"tariffCategory\":\"LT-IA Domestic\",\"cycle\":{\"label\":\"Jul-Aug 2026\",\"totalDays\":62,\"elapsedDays\":31,\"remainingDays\":31},\"telemetry\":{\"authoritativeProvenance\":\"LIVE\",\"consumedKwh\":320.0,\"dailyAverageKwh\":10.32},\"currentEstimate\":{\"currency\":\"INR\",\"totalPaise\":56400,\"totalInr\":564.0,\"eligibilityBranch\":\"LOW_UPTO_500\",\"eligibilityLabel\":\"<= 500 units (200 free units)\"},\"prediction\":{\"predictedRemainingKwh\":190.0,\"predictedTotalKwh\":510.0,\"dailyAverageKwh\":10.32,\"likelyToExceed500\":true,\"modelUsed\":\"TrendWeightedBiMonthlyForecaster-v1.0\",\"predictedBill\":{\"currency\":\"INR\",\"totalPaise\":212400,\"totalInr\":2124.0,\"eligibilityLabel\":\"> 500 units (100 free units)\",\"slabs\":[{\"label\":\"0–100\",\"consumedUnits\":100,\"chargePaise\":0,\"isFreeSlab\":true}]}},\"alerts\":[{\"type\":\"THRESHOLD_EXCEEDED\",\"severity\":\"HIGH\",\"title\":\"Projected to Exceed 500 Units\",\"description\":\"Cliff +478.40\"}]}}"));
+
+        Resource<ConsumerModels.EBillPredictionPayload> res = awaitTerminal(repository.predictConsumerEBill("c1"));
+        assertNotNull(res);
+        assertEquals(Resource.Status.SUCCESS, res.status);
+        assertNotNull(res.data);
+        assertEquals("LT-IA Domestic", res.data.tariffCategory);
+        assertEquals(56400L, res.data.currentEstimate.totalPaise);
+        assertEquals(212400L, res.data.prediction.predictedBill.totalPaise);
+        assertEquals(1, res.data.alerts.size());
+    }
+
+    @Test
+    public void predictMyEBillHitsBillingPredictEndpoint() throws Exception {
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody("{\"success\":true,\"data\":{\"consumerId\":\"c1\",\"tariffCategory\":\"LT-IA Domestic\",\"currentEstimate\":{\"currency\":\"INR\",\"totalPaise\":0,\"totalInr\":0.0}}}"));
+
+        Resource<ConsumerModels.EBillPredictionPayload> res = awaitTerminal(repository.predictMyEBill());
+        assertNotNull(res);
+        assertEquals(Resource.Status.SUCCESS, res.status);
+        assertEquals("/api/billing/predict", mockWebServer.takeRequest().getPath());
+    }
+
     private <T> Resource<T> awaitTerminal(LiveData<Resource<T>> liveData) throws InterruptedException {
         final Resource<T>[] holder = new Resource[1];
         CountDownLatch latch = new CountDownLatch(1);

@@ -165,9 +165,10 @@ public final class FirestoreMapper {
             UtilityModels.ConsumerDirectoryItem dir = new UtilityModels.ConsumerDirectoryItem();
             dir.id = consumerId;
             dir.userId = consumerId;
-            dir.address = data != null && data.get("location") instanceof Map
-                    ? String.valueOf(((Map<?, ?>) data.get("location")).get("address"))
-                    : "";
+            Object rawAddress = (data != null && data.get("location") instanceof Map)
+                    ? ((Map<?, ?>) data.get("location")).get("address")
+                    : null;
+            dir.address = rawAddress != null ? String.valueOf(rawAddress) : "";
             Map<String, Object> userMap = new HashMap<>();
             userMap.put("id", consumerId);
             String[] parts = consumerName.split("\\s+", 2);
@@ -196,6 +197,11 @@ public final class FirestoreMapper {
         reading.source = simulated ? "ESTIMATED" : rawSource;
         String validation = str(data, "validationStatus", "VALID");
         reading.isAnomaly = bool(data, "isAnomaly", "ANOMALOUS".equalsIgnoreCase(validation) || "SUSPICIOUS".equalsIgnoreCase(validation));
+        Double cumulativeKwh = nullableDbl(data, "cumulativeEnergyKwh");
+        if (cumulativeKwh == null) {
+            cumulativeKwh = nullableDbl(data, "cumulativeKwh");
+        }
+        reading.cumulativeEnergyKwh = cumulativeKwh;
         return reading;
     }
 
@@ -227,12 +233,18 @@ public final class FirestoreMapper {
         bill.id = str(data, "id", doc.getId());
         bill.billingPeriod = str(data, "billingPeriod", "Current Cycle");
         bill.totalUsageKwh = dbl(data, "totalUsageKwh", 0.0);
-        bill.peakUsageKwh = dbl(data, "peakUsageKwh", bill.totalUsageKwh * 0.4);
-        bill.offPeakUsageKwh = dbl(data, "offPeakUsageKwh", bill.totalUsageKwh * 0.6);
-        bill.baseCost = dbl(data, "baseCost", 120.0);
-        bill.peakCost = dbl(data, "peakCost", bill.peakUsageKwh * 8.5);
-        bill.offPeakCost = dbl(data, "offPeakCost", bill.offPeakUsageKwh * 6.5);
-        bill.totalAmount = dbl(data, "totalAmount", bill.baseCost + bill.peakCost + bill.offPeakCost);
+        bill.peakUsageKwh = dbl(data, "peakUsageKwh", 0.0);
+        bill.offPeakUsageKwh = dbl(data, "offPeakUsageKwh", 0.0);
+        bill.baseCost = dbl(data, "baseCost", 0.0);
+        bill.peakCost = dbl(data, "peakCost", 0.0);
+        bill.offPeakCost = dbl(data, "offPeakCost", 0.0);
+
+        Long parsedPaise = nullableLong(data, "totalPaise");
+        double computedAmount = bill.baseCost + bill.peakCost + bill.offPeakCost;
+        double fallbackAmount = parsedPaise != null ? (parsedPaise / 100.0) : computedAmount;
+        bill.totalAmount = dbl(data, "totalAmount", fallbackAmount);
+        bill.totalPaise = parsedPaise != null ? parsedPaise : Math.round(bill.totalAmount * 100.0);
+        bill.currency = str(data, "currency", "INR");
         bill.dueDate = timestampStr(data, "dueDate", nowIso());
         bill.status = str(data, "status", "PENDING");
         return bill;
@@ -328,6 +340,25 @@ public final class FirestoreMapper {
             return null;
         }
         return toDouble(data.get(key));
+    }
+
+    @Nullable
+    public static Long nullableLong(@Nullable Map<String, Object> data, @NonNull String key) {
+        if (data == null || !data.containsKey(key) || data.get(key) == null) {
+            return null;
+        }
+        Object raw = data.get(key);
+        if (raw instanceof Number) {
+            return ((Number) raw).longValue();
+        }
+        if (raw instanceof String) {
+            try {
+                return Long.parseLong(((String) raw).trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     @Nullable

@@ -39,6 +39,11 @@ public class ConsumerOverviewFragment extends Fragment {
     private FragmentConsumerOverviewBinding binding;
     private ConsumerViewModel viewModel;
     private String primaryMeterId;
+    private boolean hasDirectMeterReading;
+    @Nullable
+    private List<MeterCacheEntity> latestCachedMeters;
+    @Nullable
+    private List<ConsumerModels.RealtimePowerPoint> latestRealtimePoints;
 
     @Nullable
     @Override
@@ -115,11 +120,12 @@ public class ConsumerOverviewFragment extends Fragment {
                 binding.overviewStateView.showLoading();
             } else if (res.status == Resource.Status.ERROR) {
                 binding.overviewStateView.showError(res.message, v -> refreshAll());
+                applyCachedMetersIfOverviewErrored();
             } else if (res.status == Resource.Status.SUCCESS && res.data != null) {
                 binding.overviewStateView.showContent();
                 ConsumerModels.DashboardOverview o = res.data;
                 binding.kpiEnergy.setValue(EnergyFormatter.formatEnergyKwh(o.totalConsumptionLast30Days));
-                binding.tvPredictedBill.setText(EnergyFormatter.formatCurrency(o.predictedBill));
+                binding.tvPredictedBill.setText(EnergyFormatter.formatInr(o.predictedBill));
                 binding.tvAvgDailyUsage.setText(getString(
                         R.string.consumer_avg_daily_fmt,
                         EnergyFormatter.formatEnergyKwh(o.avgDailyUsage)
@@ -138,6 +144,7 @@ public class ConsumerOverviewFragment extends Fragment {
         viewModel.getMeterReadingsState().observe(getViewLifecycleOwner(), res -> {
             if (res == null) return;
             if (res.status == Resource.Status.SUCCESS && res.data != null && !res.data.isEmpty()) {
+                hasDirectMeterReading = true;
                 ConsumerModels.MeterReading r = res.data.get(0);
                 boolean simulated = "ESTIMATED".equalsIgnoreCase(r.source);
                 binding.overviewSourceBadge.setMode(simulated
@@ -156,6 +163,9 @@ public class ConsumerOverviewFragment extends Fragment {
                 binding.kpiFrequency.setValue(EnergyFormatter.formatFrequency(f));
                 binding.kpiPowerFactor.setValue(EnergyFormatter.formatPowerFactor(pf));
                 updateTimestamp();
+            } else if (res.status == Resource.Status.EMPTY || res.status == Resource.Status.ERROR) {
+                hasDirectMeterReading = false;
+                applyRealtimePowerFallbackIfNeeded();
             }
         });
 
@@ -163,16 +173,8 @@ public class ConsumerOverviewFragment extends Fragment {
             if (res == null || res.status != Resource.Status.SUCCESS || res.data == null || res.data.isEmpty()) {
                 return;
             }
-            // Only populate V/A/kW from analytics stream if no direct meter reading populated them yet
-            if (primaryMeterId == null) {
-                ConsumerModels.RealtimePowerPoint latest = res.data.get(res.data.size() - 1);
-                binding.overviewSourceBadge.setMode(DataSourceBadgeView.Mode.SIMULATED);
-                binding.kpiVoltage.setValue(EnergyFormatter.formatVoltage(latest.voltage));
-                binding.kpiCurrent.setValue(EnergyFormatter.formatCurrent(latest.current));
-                binding.kpiPower.setValue(String.format(Locale.US, "%.2f", latest.power));
-                binding.kpiFrequency.setValue("—");
-                binding.kpiPowerFactor.setValue("—");
-            }
+            latestRealtimePoints = res.data;
+            applyRealtimePowerFallbackIfNeeded();
         });
 
         viewModel.getRecommendationsState().observe(getViewLifecycleOwner(), res -> {
@@ -203,25 +205,14 @@ public class ConsumerOverviewFragment extends Fragment {
         });
 
         viewModel.observeCachedMeters().observe(getViewLifecycleOwner(), cached -> {
-            if (cached == null || cached.isEmpty()) return;
-            Resource<ConsumerModels.DashboardOverview> current = viewModel.getOverviewState().getValue();
-            if (current != null && current.status == Resource.Status.ERROR) {
-                MeterCacheEntity c = cached.get(0);
-                binding.overviewSourceBadge.setMode(DataSourceBadgeView.Mode.CACHED);
-                binding.kpiVoltage.setValue(EnergyFormatter.formatVoltage(c.voltage));
-                binding.kpiCurrent.setValue(EnergyFormatter.formatCurrent(c.current));
-                binding.kpiPower.setValue(EnergyFormatter.formatPowerKw(c.powerWatts));
-                binding.kpiFrequency.setValue(EnergyFormatter.formatFrequency(c.frequency));
-                binding.kpiPowerFactor.setValue(EnergyFormatter.formatPowerFactor(c.powerFactor));
-                binding.overviewStateView.showStaleBanner(
-                        new SimpleDateFormat("HH:mm", Locale.US).format(new Date(c.cachedAtEpochMs))
-                );
-            }
+            latestCachedMeters = cached;
+            applyCachedMetersIfOverviewErrored();
         });
 
         SocketManager.getInstance().getLiveReading().observe(getViewLifecycleOwner(), r -> {
             if (r == null) return;
             if (primaryMeterId != null && r.meterId != null && !primaryMeterId.equals(r.meterId)) return;
+            hasDirectMeterReading = true;
             binding.overviewSourceBadge.setMode("ESTIMATED".equalsIgnoreCase(r.source)
                     ? DataSourceBadgeView.Mode.SIMULATED
                     : DataSourceBadgeView.Mode.LIVE_HARDWARE);
@@ -237,6 +228,41 @@ public class ConsumerOverviewFragment extends Fragment {
             binding.kpiPowerFactor.setValue(EnergyFormatter.formatPowerFactor(pf));
             updateTimestamp();
         });
+    }
+
+    private void applyRealtimePowerFallbackIfNeeded() {
+        if (binding == null || hasDirectMeterReading
+                || latestRealtimePoints == null || latestRealtimePoints.isEmpty()) {
+            return;
+        }
+        ConsumerModels.RealtimePowerPoint latest = latestRealtimePoints.get(latestRealtimePoints.size() - 1);
+        binding.overviewSourceBadge.setMode(DemoDataProvider.isDemoMode()
+                ? DataSourceBadgeView.Mode.SIMULATED
+                : DataSourceBadgeView.Mode.LIVE_HARDWARE);
+        binding.kpiVoltage.setValue(EnergyFormatter.formatVoltage(latest.voltage));
+        binding.kpiCurrent.setValue(EnergyFormatter.formatCurrent(latest.current));
+        binding.kpiPower.setValue(String.format(Locale.US, "%.2f", Double.isFinite(latest.power) ? latest.power : 0.0));
+        binding.kpiFrequency.setValue(getString(R.string.dash_placeholder));
+        binding.kpiPowerFactor.setValue(getString(R.string.dash_placeholder));
+    }
+
+    private void applyCachedMetersIfOverviewErrored() {
+        if (binding == null || latestCachedMeters == null || latestCachedMeters.isEmpty()) {
+            return;
+        }
+        Resource<ConsumerModels.DashboardOverview> current = viewModel.getOverviewState().getValue();
+        if (current != null && current.status == Resource.Status.ERROR) {
+            MeterCacheEntity c = latestCachedMeters.get(0);
+            binding.overviewSourceBadge.setMode(DataSourceBadgeView.Mode.CACHED);
+            binding.kpiVoltage.setValue(EnergyFormatter.formatVoltage(c.voltage));
+            binding.kpiCurrent.setValue(EnergyFormatter.formatCurrent(c.current));
+            binding.kpiPower.setValue(EnergyFormatter.formatPowerKw(c.powerWatts));
+            binding.kpiFrequency.setValue(EnergyFormatter.formatFrequency(c.frequency));
+            binding.kpiPowerFactor.setValue(EnergyFormatter.formatPowerFactor(c.powerFactor));
+            binding.overviewStateView.showStaleBanner(
+                    new SimpleDateFormat("HH:mm", Locale.US).format(new Date(c.cachedAtEpochMs))
+            );
+        }
     }
 
     private void updateTimestamp() {

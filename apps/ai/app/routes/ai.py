@@ -1,23 +1,36 @@
+from collections import deque
+import logging
 from fastapi import APIRouter, HTTPException
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 import time
 
 from ..schemas.ai_schemas import (
     TheftRequest, TheftResponse,
     BillRequest, BillResponse,
+    CyclePredictionRequest, CyclePredictionResponse,
     ForecastRequest, ForecastResponse,
     ClusterRequest, ClusterResponse,
     RecommendationResponse
 )
+from ..services.cycle_predictor import CyclePredictorService
 from ..models.theft import TheftModelSuite
 from ..models.bill import BillPredictionModel
 from ..models.forecast import DemandForecastModel
 from ..models.cluster import ConsumerClusteringModel, RecommendationEngine
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
-# Global History Store (in-memory for simplicity, DB via Node.js preferred)
-prediction_history = []
+# Bounded in-memory history store (DB persistence lives on Express backend)
+prediction_history: deque = deque(maxlen=500)
+
+theft_suite = None
+bill_model = None
+forecast_model = None
+cluster_model = None
+recommendation_engine = None
+cycle_predictor: Optional[CyclePredictorService] = None
+model_load_error: Optional[str] = None
 
 try:
     theft_suite = TheftModelSuite()
@@ -26,7 +39,14 @@ try:
     cluster_model = ConsumerClusteringModel()
     recommendation_engine = RecommendationEngine()
 except Exception as e:
-    print(f"Error loading models: {e}")
+    model_load_error = str(e)
+    logger.exception("Error loading ML models: %s", e)
+
+try:
+    cycle_predictor = CyclePredictorService()
+except Exception as e:
+    model_load_error = str(e)
+    logger.exception("Error initializing CyclePredictorService: %s", e)
 
 @router.post("/theft", response_model=TheftResponse)
 async def predict_theft(req: TheftRequest):
@@ -82,6 +102,31 @@ async def predict_bill(req: BillRequest):
         return resp
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/predict-cycle", response_model=CyclePredictionResponse)
+async def predict_bi_monthly_cycle(req: CyclePredictionRequest):
+    if cycle_predictor is None:
+        raise HTTPException(status_code=503, detail="Cycle predictor service unavailable.")
+    try:
+        result = cycle_predictor.predict(
+            consumer_id=req.consumer_id,
+            actual_consumed_kwh=req.actual_consumed_kwh,
+            elapsed_days=req.elapsed_days,
+            remaining_days=req.remaining_days,
+            recent_daily_kwh=req.recent_daily_kwh,
+            previous_cycle_kwh=req.previous_cycle_kwh,
+            threshold_units=req.threshold_units,
+        )
+        prediction_history.append(
+            {"time": time.time(), "type": "predict-cycle", "consumer": req.consumer_id, "result": result}
+        )
+        return CyclePredictionResponse(**result)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception:
+        logger.exception("Unexpected error during cycle prediction")
+        raise HTTPException(status_code=500, detail="Cycle prediction failed.")
 
 @router.post("/forecast", response_model=ForecastResponse)
 async def predict_forecast(req: ForecastRequest):
@@ -192,4 +237,4 @@ async def get_models():
 
 @router.get("/history")
 async def get_history():
-    return {"history": prediction_history[-50:]}
+    return {"history": list(prediction_history)[-50:]}
