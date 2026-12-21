@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Cookie, Shield, Settings, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -56,10 +57,16 @@ export function saveConsent(preferences: CookiePreferences): void {
 // ─────────────────────────────────────────────────────────
 
 export function CookieConsent() {
+  const pathname = usePathname();
+  const isLandingShowcase = pathname === '/' || pathname === '/landing';
   const [isVisible, setIsVisible] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
+    if (isLandingShowcase) {
+      setIsVisible(false);
+      return;
+    }
     // Show banner if consent hasn't been given yet
     const hasConsent = getStoredConsent();
     if (!hasConsent) {
@@ -67,7 +74,7 @@ export function CookieConsent() {
       const timer = setTimeout(() => setIsVisible(true), 1000);
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [isLandingShowcase]);
 
   const handleAcceptAll = useCallback(() => {
     const prefs: CookiePreferences = {
@@ -90,6 +97,10 @@ export function CookieConsent() {
     setIsVisible(false);
     setShowSettings(false);
   }, []);
+
+  if (isLandingShowcase) {
+    return null;
+  }
 
   return (
     <>

@@ -261,3 +261,47 @@
   .stagger-5 { animation-delay: 0.25s; }
   .stagger-6 { animation-delay: 0.3s; }
 }
+
+/* ═══════════════════════════════════════════════════════
+   Landing Showcase Dual-Mode Surface Tokens
+   ═══════════════════════════════════════════════════════ */
+.pg-landing {
+  --pg-bg: #f4f6f5;
+  --pg-surface: #ffffff;
+  --pg-surface-alt: #e8eeeb;
+  --pg-border: #d5ded9;
+  --pg-ink: #101714;
+  --pg-muted: #46554e;
+  --pg-accent: #047857;
+  --pg-accent-hover: #065f46;
+  --pg-accent-ink: #047857;
+  --pg-accent-tint: rgba(4, 120, 87, 0.08);
+  --pg-cta-text: #ffffff;
+  --pg-shadow: 0 18px 40px -24px rgba(16, 23, 20, 0.14);
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  background-color: var(--pg-bg);
+  color: var(--pg-ink);
+  color-scheme: light;
+}
+
+.pg-landing[data-pg-theme='dark'] {
+  --pg-bg: #0d1110;
+  --pg-surface: #131917;
+  --pg-surface-alt: #18201d;
+  --pg-border: #232d29;
+  --pg-ink: #eef2f0;
+  --pg-muted: #98aba3;
+  --pg-accent: #18b87e;
+  --pg-accent-hover: #25d194;
+  --pg-accent-ink: #25d194;
+  --pg-accent-tint: rgba(24, 184, 126, 0.11);
+  --pg-cta-text: #06140e;
+  --pg-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-landing * {
+    scroll-behavior: auto !important;
+  }
+}

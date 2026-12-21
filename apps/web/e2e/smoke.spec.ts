@@ -6,9 +6,10 @@ test.describe('Public Routes & API Smoke', () => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/');
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-    for (const path of ['/register', '/forgot-password', '/privacy', '/account-deletion']) {
+    for (const path of ['/login', '/register', '/forgot-password', '/privacy', '/account-deletion']) {
       const res = await page.goto(path);
       expect(res?.status()).toBeLessThan(400);
       await expect(page.locator('body')).toBeVisible();

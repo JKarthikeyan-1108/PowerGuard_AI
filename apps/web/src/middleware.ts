@@ -1,11 +1,23 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import {
+  copyResponseCookiesAndCacheHeaders,
+  getSupabaseAppRole,
+  getSupabaseMiddlewareSession,
+  handleSupabaseAuthMiddleware,
+} from '@/lib/supabase/middleware';
+
+const SUPABASE_ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
+
+function matchesRoutePrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(prefix + '/');
+}
 
 // Routes that don't require authentication (and redirect authenticated users away)
 const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
 
-// Legal / compliance pages always accessible regardless of auth state (Play Store Policy)
-const OPEN_POLICY_PATHS = ['/privacy', '/account-deletion'];
+// Legal / compliance / public showcase pages always accessible regardless of auth state
+const OPEN_POLICY_PATHS = ['/', '/landing', '/privacy', '/account-deletion'];
 
 // Role-based route mapping — where each role's dashboard lives
 const ROLE_ROUTES: Record<string, string> = {
@@ -51,8 +63,17 @@ function decodeJwtPayload(token: string): { id: string; email: string; role: str
   }
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Handle PowerGuard Supabase IoT routes independently of Express/Firebase session cookies
+  if (pathname.startsWith('/supabase-auth')) {
+    return NextResponse.next();
+  }
+
+  if (pathname.startsWith('/iot-monitor')) {
+    return handleSupabaseAuthMiddleware(request);
+  }
 
   // Skip static files, API routes, and Next.js internals
   if (
@@ -87,8 +108,38 @@ export function middleware(request: NextRequest) {
   const isAuthenticated = !!session;
   const isPublicPath = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
 
-  // Unauthenticated user trying to access protected routes
+  // Unauthenticated Express user trying to access protected routes:
+  // allow Supabase Auth sessions on /consumer/billing and /admin/billing (role-gated).
   if (!isAuthenticated && !isPublicPath && pathname !== '/') {
+    if (matchesRoutePrefix(pathname, '/consumer/billing') || matchesRoutePrefix(pathname, '/admin/billing')) {
+      const sbSession = await getSupabaseMiddlewareSession(request);
+      const hasSbUser = Boolean(
+        sbSession?.claims &&
+          typeof sbSession.claims.sub === 'string' &&
+          sbSession.claims.sub.length > 0
+      );
+
+      if (sbSession && hasSbUser) {
+        if (matchesRoutePrefix(pathname, '/admin/billing')) {
+          const appRole = getSupabaseAppRole(sbSession.claims);
+          if (!SUPABASE_ADMIN_ROLES.has(appRole)) {
+            return copyResponseCookiesAndCacheHeaders(
+              sbSession.response,
+              NextResponse.redirect(new URL('/consumer/billing', request.url))
+            );
+          }
+        }
+        return sbSession.response;
+      }
+
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('callbackUrl', pathname);
+      const redirectRes = NextResponse.redirect(loginUrl);
+      return sbSession
+        ? copyResponseCookiesAndCacheHeaders(sbSession.response, redirectRes)
+        : redirectRes;
+    }
+
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('callbackUrl', pathname);
     return NextResponse.redirect(loginUrl);

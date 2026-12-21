@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Inter, JetBrains_Mono, Bricolage_Grotesque } from 'next/font/google';
 import { Providers } from './providers';
-import { Toaster } from 'sonner';
 import { CopilotWidget } from '@/components/copilot/CopilotWidget';
 import { CookieConsent } from '@/components/shared/CookieConsent';
 import '@/styles/globals.css';
@@ -9,6 +8,12 @@ import '@/styles/globals.css';
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
+  display: 'swap',
+});
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ['latin'],
+  variable: '--font-bricolage',
   display: 'swap',
 });
 
@@ -33,7 +38,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} dark`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${bricolage.variable} ${jetbrainsMono.variable} dark`}
+      suppressHydrationWarning
+    >
       <body className="font-sans antialiased">
         <Providers>
           {children}
