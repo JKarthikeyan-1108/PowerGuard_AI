@@ -15,6 +15,12 @@ import {
 import {
   AreaChartComponent, LineChartComponent, BarChartComponent, PieChartComponent,
 } from '@/components/charts/Charts';
+import {
+  PageHeader,
+  StatusBadge,
+  LoadingState,
+  ErrorState,
+} from '@/components/shared';
 import api from '@/lib/api';
 
 // ── Types ────────────────────────────────────────────────
@@ -131,18 +137,21 @@ export default function MonitoringDashboardPage() {
   const [dashboard, setDashboard] = useState<HealthDashboard | null>(null);
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   const fetchDashboard = useCallback(async () => {
     try {
+      setError(null);
       const [dashRes, histRes] = await Promise.all([
         api.get('/monitoring/dashboard'),
         api.get('/monitoring/history'),
       ]);
       setDashboard(dashRes.data.data);
       setHistory(histRes.data.data || []);
-    } catch (error) {
-      console.error('Failed to fetch monitoring data:', error);
+    } catch (err) {
+      console.error('Failed to fetch monitoring data:', err);
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -155,16 +164,34 @@ export default function MonitoringDashboardPage() {
     return () => clearInterval(interval);
   }, [fetchDashboard, autoRefresh]);
 
-  if (loading || !dashboard) {
+  if (loading && !dashboard) {
     return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="relative">
-            <div className="h-12 w-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
-            <HeartPulse className="h-5 w-5 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-          </div>
-          <p className="text-sm text-muted-foreground animate-pulse">Loading monitoring dashboard...</p>
-        </div>
+      <div className="space-y-6">
+        <PageHeader
+          title="Observability"
+          accent="& Monitoring"
+          description="Enterprise-grade health monitoring across all subsystems"
+        />
+        <LoadingState variant="cards" count={4} />
+        <LoadingState variant="chart" height={280} />
+      </div>
+    );
+  }
+
+  if (!dashboard) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Observability"
+          accent="& Monitoring"
+          description="Enterprise-grade health monitoring across all subsystems"
+          actions={<StatusBadge status="OFFLINE" label="Disconnected" />}
+        />
+        <ErrorState
+          title="Monitoring telemetry unavailable"
+          error={error}
+          onRetry={fetchDashboard}
+        />
       </div>
     );
   }

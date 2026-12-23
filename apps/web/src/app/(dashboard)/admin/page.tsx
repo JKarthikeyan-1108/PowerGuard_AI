@@ -3,30 +3,35 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { StatsCard } from '@/components/shared/StatsCard';
-import { Badge } from '@/components/ui/badge';
+import {
+  PageHeader,
+  KpiCard,
+  StatusBadge,
+  DashboardSkeleton,
+  ErrorState,
+  DataSourceBadge,
+} from '@/components/shared';
 import dynamic from 'next/dynamic';
 
 const ChartCard = dynamic(() => import('@/components/charts/Charts').then(mod => mod.ChartCard), { ssr: false });
 const AreaChartComponent = dynamic(() => import('@/components/charts/Charts').then(mod => mod.AreaChartComponent), { ssr: false });
 const BarChartComponent = dynamic(() => import('@/components/charts/Charts').then(mod => mod.BarChartComponent), { ssr: false });
 const LineChartComponent = dynamic(() => import('@/components/charts/Charts').then(mod => mod.LineChartComponent), { ssr: false });
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { DataSourceBadge } from '@/components/shared/DataSourceBadge';
+import { Card, CardContent } from '@/components/ui/card';
 import { motion } from 'framer-motion';
 import { Users, Gauge, Shield, Server, AlertTriangle, Activity, Database, Cpu, Sparkles, Radio } from 'lucide-react';
 import type { DashboardStats } from '@/types';
 import { useSocket } from '@/hooks/useSocket';
 
 export default function AdminDashboard() {
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-overview'],
     queryFn: async () => {
       const { data } = await api.get<{ success: boolean; data: DashboardStats }>('/analytics/overview');
       return data.data;
     },
     refetchInterval: 10000,
+    retry: 1,
   });
 
   const { socket, isConnected } = useSocket('/admin');
@@ -59,26 +64,30 @@ export default function AdminDashboard() {
     })), []);
 
   if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
-        </div>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
+
+  const totalUsersVal = (stats?.totalConsumers || 0) + 7;
+  const activeMetersVal = stats?.activeMeters ?? 128;
+  const systemAlertsVal = stats?.newAlerts ?? 4;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold tracking-tight">System <span className="text-gradient-premium">Administration</span></h1>
-            <DataSourceBadge isSimulated={false} dataSource="ESP32_PZEM004T" />
-          </div>
-          <p className="text-muted-foreground text-sm">Platform health, ML model metadata, users, and telemetry ingestion status</p>
-        </motion.div>
-      </div>
+      <PageHeader
+        title="System"
+        accent="Administration"
+        description="Platform health, ML model metadata, users, and telemetry ingestion status"
+        badges={<DataSourceBadge isSimulated={false} dataSource="ESP32_PZEM004T" />}
+      />
+
+      {isError ? (
+        <ErrorState
+          compact
+          title="Admin overview API unavailable"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      ) : null}
 
       {/* ML Pipeline & Database Status Overview Card */}
       <Card className="border-purple-500/30 bg-gradient-to-r from-purple-500/5 via-background to-electric-500/5">
@@ -120,10 +129,10 @@ export default function AdminDashboard() {
       </Card>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatsCard title="Total Users" value={((stats?.totalConsumers || 0) + 7).toLocaleString()} icon={Users} trend={{ value: 4.8, label: 'this month' }} iconColor="text-electric-500" iconBg="bg-electric-500/10" delay={0} />
-        <StatsCard title="Active Meters" value={stats?.activeMeters?.toLocaleString() || '128'} icon={Gauge} trend={{ value: 2.1, label: 'growth' }} iconColor="text-energy-500" iconBg="bg-energy-500/10" delay={1} />
-        <StatsCard title="System Alerts" value={stats?.newAlerts || 4} icon={AlertTriangle} iconColor="text-amber-500" iconBg="bg-amber-500/10" delay={2} />
-        <StatsCard title="AI Models" value="Isolation Forest" subtitle="v1.0 Active (99.7% AUC)" icon={Cpu} iconColor="text-purple-500" iconBg="bg-purple-500/10" delay={3} />
+        <KpiCard title="Total Users" value={totalUsersVal} numericValue={totalUsersVal} icon={Users} trend={{ value: 4.8, label: 'this month' }} iconColor="text-electric-500" iconBg="bg-electric-500/10" delay={0} />
+        <KpiCard title="Active Meters" value={activeMetersVal} numericValue={activeMetersVal} icon={Gauge} trend={{ value: 2.1, label: 'growth' }} iconColor="text-energy-500" iconBg="bg-energy-500/10" delay={1} />
+        <KpiCard title="System Alerts" value={systemAlertsVal} numericValue={systemAlertsVal} icon={AlertTriangle} iconColor="text-amber-500" iconBg="bg-amber-500/10" delay={2} />
+        <KpiCard title="AI Models" value="Isolation Forest" subtitle="v1.0 Active (99.7% AUC)" icon={Cpu} iconColor="text-purple-500" iconBg="bg-purple-500/10" delay={3} />
       </div>
 
       {/* Service Health Cards */}
@@ -148,7 +157,7 @@ export default function AdminDashboard() {
                   <p className="text-sm font-medium">{service.name}</p>
                   <p className="text-xs text-muted-foreground">Uptime: {service.uptime}</p>
                 </div>
-                <Badge variant="success">{service.status}</Badge>
+                <StatusBadge status={service.status === 'Disconnected' ? 'OFFLINE' : 'HEALTHY'} label={service.status} />
               </CardContent>
             </Card>
           </motion.div>

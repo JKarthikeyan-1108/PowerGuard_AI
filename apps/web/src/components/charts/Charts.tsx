@@ -1,14 +1,14 @@
 'use client';
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   AreaChart as RechartsAreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart as RechartsBarChart, Bar,
   LineChart as RechartsLineChart, Line,
   PieChart as RechartsPieChart, Pie, Cell,
 } from 'recharts';
-import { cn } from '@/lib/utils';
+
+export { ChartCard } from '@/components/shared/ChartCard';
 
 const COLORS = ['hsl(243, 75%, 59%)', 'hsl(160, 60%, 45%)', 'hsl(30, 80%, 55%)', 'hsl(280, 65%, 60%)', 'hsl(340, 75%, 55%)'];
 
@@ -27,27 +27,6 @@ const CustomTooltip = ({ active, payload, label }: any) => {
     </div>
   );
 };
-
-interface ChartCardProps {
-  title: string;
-  subtitle?: string;
-  children: React.ReactNode;
-  className?: string;
-  action?: React.ReactNode;
-}
-
-export const ChartCard: React.FC<ChartCardProps> = ({ title, subtitle, children, className, action }) => (
-  <Card className={cn('overflow-hidden', className)}>
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <div>
-        <CardTitle className="text-base font-semibold">{title}</CardTitle>
-        {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
-      </div>
-      {action}
-    </CardHeader>
-    <CardContent className="pt-0">{children}</CardContent>
-  </Card>
-);
 
 // ── Area Chart ──────────────────────────────────────
 interface AreaChartProps {

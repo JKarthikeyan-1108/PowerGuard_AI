@@ -9,15 +9,21 @@ import { useSocket } from '@/providers/SocketProvider';
 import { BarChartComponent, LineChartComponent } from '@/components/charts/Charts';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { DataSourceBadge } from '@/components/shared/DataSourceBadge';
+import {
+  PageHeader,
+  KpiCard,
+  StatusBadge,
+  DashboardSkeleton,
+  ErrorState,
+  DataSourceBadge,
+} from '@/components/shared';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import {
   Zap, Activity, AlertTriangle, TrendingUp, TrendingDown, Bell,
   Shield, ShieldCheck, ShieldAlert, Receipt,
   ArrowRight, FileText, Settings,
-  CheckCircle2, AlertCircle, Info, CircleDot,
+  CheckCircle2, AlertCircle, Info,
 } from 'lucide-react';
 import type { DashboardStats, EBillPredictionDto } from '@/types';
 import { formatInrFromPaise } from '@/lib/tnpdclTariff';
@@ -31,86 +37,20 @@ function getRoleRoute(role: string | undefined) {
   }
 }
 
-// ── KPI Card Component ──────────────────────────────
-interface KpiCardProps {
-  title: string;
-  value: string;
-  icon: React.ComponentType<{ className?: string }>;
-  iconBg: string;
-  iconColor: string;
-  badge?: { text: string; color: string };
-  subMetrics?: { label: string; value: string; color?: string }[];
-  trend?: { value: number; label: string };
-  statusIcon?: React.ReactNode;
-  delay?: number;
-}
-
-const KpiCard: React.FC<KpiCardProps> = ({
-  title, value, icon: Icon, iconBg, iconColor, badge, subMetrics, trend, statusIcon, delay = 0,
-}) => (
-  <motion.div
-    initial={{ opacity: 0, y: 16 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.4, delay: delay * 0.1 }}
-  >
-    <Card className="relative overflow-hidden border-gray-100 dark:border-border/50 hover:shadow-md transition-shadow">
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between mb-3">
-          <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}>
-            <Icon className={`h-5 w-5 ${iconColor}`} />
-          </div>
-          {badge && (
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badge.color}`}>
-              <CircleDot className="h-2.5 w-2.5 animate-pulse" />
-              {badge.text}
-            </span>
-          )}
-          {statusIcon}
-        </div>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-muted-foreground mb-1">{title}</p>
-        <p className="text-2xl font-bold text-[#1F2937] dark:text-foreground tracking-tight">{value}</p>
-        {subMetrics && (
-          <div className="flex items-center gap-3 mt-2">
-            {subMetrics.map((m) => (
-              <span key={m.label} className="text-[11px] text-gray-400 dark:text-muted-foreground">
-                {m.label}: <span className={`font-semibold ${m.color || 'text-[#1F2937] dark:text-foreground'}`}>{m.value}</span>
-              </span>
-            ))}
-          </div>
-        )}
-        {trend && (
-          <div className="flex items-center gap-1 mt-2">
-            {trend.value >= 0 ? (
-              <TrendingUp className="h-3.5 w-3.5 text-[#20C997]" />
-            ) : (
-              <TrendingDown className="h-3.5 w-3.5 text-red-500" />
-            )}
-            <span className={`text-xs font-semibold ${trend.value >= 0 ? 'text-[#20C997]' : 'text-red-500'}`}>
-              {trend.value >= 0 ? '↑' : '↓'} {Math.abs(trend.value)}%
-            </span>
-            <span className="text-[11px] text-gray-400 dark:text-muted-foreground">{trend.label}</span>
-          </div>
-        )}
-        {/* Decorative gradient bar at bottom */}
-        <div className={`absolute bottom-0 left-0 right-0 h-1 ${iconBg} opacity-60`} />
-      </CardContent>
-    </Card>
-  </motion.div>
-);
-
 // ── Main Dashboard ──────────────────────────────────
 export default function ConsumerDashboard() {
   const { user } = useAuth();
   const { socket, isConnected } = useSocket();
 
   // ── API Data ────────────────────
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['consumer-overview'],
     queryFn: async () => {
       const { data } = await api.get<{ success: boolean; data: DashboardStats }>('/analytics/overview');
       return data.data;
     },
     refetchInterval: 60000,
+    retry: 1,
   });
 
   // ── Live Socket Data ────────────
@@ -146,6 +86,7 @@ export default function ConsumerDashboard() {
       return data.data;
     },
     refetchInterval: 30000,
+    retry: 1,
   });
 
   const { data: consumptionData = [] } = useQuery({
@@ -153,7 +94,8 @@ export default function ConsumerDashboard() {
     queryFn: async () => {
       const { data } = await api.get('/analytics/consumer/consumption');
       return data.data;
-    }
+    },
+    retry: 1,
   });
 
   const { data: billData = [] } = useQuery({
@@ -161,7 +103,8 @@ export default function ConsumerDashboard() {
     queryFn: async () => {
       const { data } = await api.get('/analytics/consumer/bills');
       return data.data;
-    }
+    },
+    retry: 1,
   });
 
   const { data: forecastData = [] } = useQuery({
@@ -191,74 +134,67 @@ export default function ConsumerDashboard() {
   });
 
   // Computed KPI values
-  const currentPower = stats?.avgDailyUsage ? (stats.avgDailyUsage / 8).toFixed(2) : '2.84';
-  const todayConsumption =
-    ebill?.prediction?.dailyAverageKwh?.toFixed(2) ||
-    stats?.avgDailyUsage?.toFixed(2) ||
-    '8.42';
+  const currentPowerNum = stats?.avgDailyUsage ? +(stats.avgDailyUsage / 8).toFixed(2) : 2.84;
+  const todayConsumptionNum =
+    ebill?.prediction?.dailyAverageKwh ??
+    stats?.avgDailyUsage ??
+    8.42;
+  const predictedBillNum = ebill?.prediction?.predictedBill
+    ? Math.round(ebill.prediction.predictedBill.totalPaise / 100)
+    : Math.round(stats?.predictedBill || 0);
   const predictedBillDisplay = ebill?.prediction?.predictedBill
     ? formatInrFromPaise(ebill.prediction.predictedBill.totalPaise)
-    : `₹${stats?.predictedBill ? stats.predictedBill.toFixed(0) : '0'}`;
+    : `₹${predictedBillNum}`;
   const securityStatus = (stats?.activeAlerts || 0) > 0 ? 'WARNING' : 'SAFE';
 
   // ── Loading State ───────────────
   if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-16 rounded-xl" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-40 rounded-xl" />)}
-        </div>
-        <Skeleton className="h-80 rounded-xl" />
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
-        </div>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (
     <div className="space-y-6">
       {/* ═══ 1. Welcome Section ═══════════════════════ */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row sm:items-end justify-between gap-3"
-      >
-        <div>
-          <h1 className="text-2xl font-bold text-[#1F2937] dark:text-foreground tracking-tight">
-            Welcome back, {user?.firstName}! <span className="inline-block animate-bounce">👋</span>
-          </h1>
-          <p className="text-sm text-gray-400 dark:text-muted-foreground mt-1">
-            Here&apos;s your electricity and security overview for today.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <DataSourceBadge isSimulated={false} dataSource="ESP32_PZEM004T" />
-          <div className={cn(
-            'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border',
-            isConnected
-              ? 'bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400 border-green-200 dark:border-green-500/20'
-              : 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 border-red-200 dark:border-red-500/20'
-          )}>
-            <div className={`w-1.5 h-1.5 rounded-full ${isConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-            {isConnected ? 'System Online' : 'Offline'}
-          </div>
-          <span className="text-[11px] text-gray-400 dark:text-muted-foreground">
-            Last updated: {isConnected ? '10 seconds ago' : 'N/A'}
-          </span>
-        </div>
-      </motion.div>
+      <PageHeader
+        title={`Welcome back, ${user?.firstName || 'Consumer'}!`}
+        description="Here's your electricity and security overview for today."
+        badges={<DataSourceBadge isSimulated={false} dataSource="ESP32_PZEM004T" />}
+        actions={
+          <>
+            <StatusBadge
+              status={isConnected ? 'ONLINE' : 'OFFLINE'}
+              label={isConnected ? 'System Online' : 'Offline'}
+              pulse={isConnected}
+              size="md"
+            />
+            <span className="text-[11px] text-muted-foreground">
+              Last updated: {isConnected ? '10 seconds ago' : 'N/A'}
+            </span>
+          </>
+        }
+      />
+
+      {isError ? (
+        <ErrorState
+          compact
+          title="Live analytics endpoint offline"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      ) : null}
 
       {/* ═══ 2. KPI Cards ════════════════════════════ */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           title="Current Power"
-          value={`${currentPower} kW`}
+          value={`${currentPowerNum.toFixed(2)} kW`}
+          numericValue={currentPowerNum}
+          decimals={2}
+          suffix=" kW"
           icon={Zap}
           iconBg="bg-[#2F75B5]/10"
           iconColor="text-[#2F75B5]"
-          badge={{ text: 'Live', color: 'bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400' }}
+          badge={<StatusBadge status="ACTIVE" label="Live" pulse />}
           subMetrics={[
             { label: 'Voltage', value: '230.6 V', color: 'text-[#2F75B5]' },
             { label: 'Current', value: '12.34 A' },
@@ -267,7 +203,10 @@ export default function ConsumerDashboard() {
         />
         <KpiCard
           title="Today's Consumption"
-          value={`${todayConsumption} kWh`}
+          value={`${todayConsumptionNum.toFixed(2)} kWh`}
+          numericValue={todayConsumptionNum}
+          decimals={2}
+          suffix=" kWh"
           icon={Activity}
           iconBg="bg-[#20C997]/10"
           iconColor="text-[#20C997]"
@@ -277,6 +216,8 @@ export default function ConsumerDashboard() {
         <KpiCard
           title="Predicted Bi-Monthly e-Bill"
           value={predictedBillDisplay}
+          numericValue={predictedBillNum}
+          prefix="₹"
           icon={Receipt}
           iconBg="bg-[#0F4C81]/10"
           iconColor="text-[#0F4C81]"
@@ -292,6 +233,7 @@ export default function ConsumerDashboard() {
           icon={securityStatus === 'SAFE' ? ShieldCheck : ShieldAlert}
           iconBg={securityStatus === 'SAFE' ? 'bg-[#20C997]/10' : 'bg-amber-500/10'}
           iconColor={securityStatus === 'SAFE' ? 'text-[#20C997]' : 'text-amber-500'}
+          badge={<StatusBadge status={securityStatus} />}
           subMetrics={[{
             label: '',
             value: securityStatus === 'SAFE' ? 'No suspicious activity detected' : `${stats?.activeAlerts || 0} alerts active`,
@@ -346,7 +288,7 @@ export default function ConsumerDashboard() {
               {/* Summary below chart */}
               <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-gray-100 dark:border-border/30">
                 {[
-                  { label: 'Current Power', value: `${currentPower} kW` },
+                  { label: 'Current Power', value: `${currentPowerNum.toFixed(2)} kW` },
                   { label: 'Peak Power', value: '3.21 kW', sub: '(Today)' },
                   { label: 'Average Power', value: '2.45 kW', sub: '(Today)' },
                 ].map((m) => (

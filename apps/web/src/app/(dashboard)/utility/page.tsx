@@ -3,13 +3,17 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { StatsCard } from '@/components/shared/StatsCard';
+import {
+  PageHeader,
+  KpiCard,
+  StatusBadge,
+  DashboardSkeleton,
+  ErrorState,
+  DataSourceBadge,
+} from '@/components/shared';
 import { ChartCard, AreaChartComponent, BarChartComponent, LineChartComponent, PieChartComponent } from '@/components/charts/Charts';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { DataSourceBadge } from '@/components/shared/DataSourceBadge';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users, Gauge, ShieldAlert, Zap, AlertTriangle, TrendingUp, Activity,
@@ -19,13 +23,14 @@ import type { DashboardStats } from '@/types';
 import { useSocket } from '@/hooks/useSocket';
 
 export default function UtilityDashboard() {
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['utility-overview'],
     queryFn: async () => {
       const { data } = await api.get<{ success: boolean; data: DashboardStats }>('/analytics/overview');
       return data.data;
     },
     refetchInterval: 15000,
+    retry: 1,
   });
 
   // Real-time socket integration
@@ -75,6 +80,7 @@ export default function UtilityDashboard() {
       return data.data;
     },
     refetchInterval: 60000,
+    retry: 1,
   });
 
   const theftTrendData = chartData?.theftTrendData || [];
@@ -139,37 +145,45 @@ export default function UtilityDashboard() {
   };
 
   if (isLoading || isChartsLoading) {
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
-        </div>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
+
+  const totalConsumersVal = stats?.totalConsumers ?? 1420;
+  const activeMetersVal = stats?.activeMeters ?? 128;
+  const totalMetersVal = stats?.totalMeters ?? 135;
+  const theftCountVal = stats?.theftDetections ?? alertList.length;
+  const criticalAlertsVal = alertList.filter((a) => a.severity === 'CRITICAL').length;
 
   return (
     <div className="space-y-6">
-      {/* ── Top Header with Provenance & Controls ── */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold tracking-tight">Utility Operations <span className="text-gradient">Dashboard</span></h1>
-            <DataSourceBadge isSimulated={false} dataSource="ESP32_PZEM004T" />
-          </div>
-          <p className="text-muted-foreground text-sm">Real-time smart meter monitoring, ML theft analytics, and incident review</p>
-        </motion.div>
-        
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={downloadCsvReport} className="gap-1.5 text-xs">
-            <Download className="w-3.5 h-3.5" /> Download CSV Report
-          </Button>
-          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border ${isConnected ? 'bg-green-500/10 text-green-500 border-green-500/20' : 'bg-red-500/10 text-red-500 border-red-500/20'}`}>
-            {isConnected ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-            {isConnected ? 'Telemetry Active' : 'Offline / Standalone'}
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        title="Utility Operations"
+        accent="Dashboard"
+        description="Real-time smart meter monitoring, ML theft analytics, and incident review"
+        badges={<DataSourceBadge isSimulated={false} dataSource="ESP32_PZEM004T" />}
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={downloadCsvReport} className="gap-1.5 text-xs">
+              <Download className="w-3.5 h-3.5" /> Download CSV Report
+            </Button>
+            <StatusBadge
+              status={isConnected ? 'ONLINE' : 'OFFLINE'}
+              label={isConnected ? 'Telemetry Active' : 'Offline / Standalone'}
+              pulse={isConnected}
+              size="md"
+            />
+          </>
+        }
+      />
+
+      {isError ? (
+        <ErrorState
+          compact
+          title="Backend overview endpoint unavailable"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      ) : null}
 
       {/* ── Hackathon Demo: Live Sensor Simulator Interactive Panel ── */}
       <Card className="border-electric-500/30 bg-gradient-to-r from-electric-500/5 via-background to-energy-500/5 shadow-sm">
@@ -260,22 +274,22 @@ export default function UtilityDashboard() {
 
       {/* ── KPI Stats Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatsCard title="Total Consumers" value={stats?.totalConsumers?.toLocaleString() || '1,420'} icon={Users} trend={{ value: 3.2, label: 'this month' }} iconColor="text-electric-500" iconBg="bg-electric-500/10" delay={0} />
-        <StatsCard title="Active Meters" value={`${stats?.activeMeters || 128} / ${stats?.totalMeters || 135}`} icon={Gauge} trend={{ value: 1.5, label: 'uptime' }} iconColor="text-energy-500" iconBg="bg-energy-500/10" delay={1} />
-        <StatsCard title="Theft Investigations" value={stats?.theftDetections || alertList.length} icon={ShieldAlert} trend={{ value: -12.5, label: 'vs last month' }} iconColor="text-red-500" iconBg="bg-red-500/10" delay={2} />
-        <StatsCard title="Critical Alerts" value={alertList.filter(a => a.severity === 'CRITICAL').length} icon={AlertTriangle} iconColor="text-amber-500" iconBg="bg-amber-500/10" delay={3} />
+        <KpiCard title="Total Consumers" value={totalConsumersVal} numericValue={totalConsumersVal} icon={Users} trend={{ value: 3.2, label: 'this month' }} iconColor="text-electric-500" iconBg="bg-electric-500/10" delay={0} />
+        <KpiCard title="Active Meters" value={`${activeMetersVal} / ${totalMetersVal}`} numericValue={activeMetersVal} suffix={` / ${totalMetersVal}`} icon={Gauge} trend={{ value: 1.5, label: 'uptime' }} iconColor="text-energy-500" iconBg="bg-energy-500/10" delay={1} />
+        <KpiCard title="Theft Investigations" value={theftCountVal} numericValue={theftCountVal} icon={ShieldAlert} trend={{ value: -12.5, label: 'vs last month' }} iconColor="text-red-500" iconBg="bg-red-500/10" delay={2} />
+        <KpiCard title="Critical Alerts" value={criticalAlertsVal} numericValue={criticalAlertsVal} icon={AlertTriangle} iconColor="text-amber-500" iconBg="bg-amber-500/10" delay={3} />
       </div>
 
       {/* ── Trend Charts ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <ChartCard title="Theft Detection Trend" subtitle="Monthly detection vs resolution" className="lg:col-span-2">
+        <ChartCard title="Theft Detection Trend" subtitle="Monthly detection vs resolution" className="lg:col-span-2" isEmpty={theftTrendData.length === 0}>
           <LineChartComponent data={theftTrendData} xKey="month" lines={[
             { key: 'detected', color: 'hsl(0, 84%, 60%)', label: 'Detected' },
             { key: 'resolved', color: 'hsl(160, 60%, 45%)', label: 'Resolved' },
           ]} height={280} />
         </ChartCard>
 
-        <ChartCard title="Risk Distribution" subtitle="Consumer risk levels">
+        <ChartCard title="Risk Distribution" subtitle="Consumer risk levels" isEmpty={riskDistribution.length === 0}>
           <PieChartComponent data={riskDistribution} height={240} />
           <div className="mt-2 space-y-1">
             {riskDistribution.map((d: any, i: number) => (
@@ -292,11 +306,11 @@ export default function UtilityDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ChartCard title="Area-wise Demand" subtitle="Current demand by area (kWh)">
+        <ChartCard title="Area-wise Demand" subtitle="Current demand by area (kWh)" isEmpty={areaDemandData.length === 0}>
           <BarChartComponent data={areaDemandData} xKey="area" yKey="demand" height={280} color="hsl(243, 75%, 59%)" />
         </ChartCard>
 
-        <ChartCard title="Grid Load vs Capacity" subtitle="24-hour transformer load">
+        <ChartCard title="Grid Load vs Capacity" subtitle="24-hour transformer load" isEmpty={loadData.length === 0}>
           <AreaChartComponent data={loadData} xKey="hour" yKey="load" yKey2="capacity" height={280} />
         </ChartCard>
       </div>
@@ -314,7 +328,7 @@ export default function UtilityDashboard() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="destructive">{alertList.filter(a => a.status !== 'RESOLVED').length} Active</Badge>
+              <StatusBadge status="CRITICAL" label={`${alertList.filter(a => a.status !== 'RESOLVED').length} Active`} showDot={false} />
               <Button variant="ghost" size="sm" onClick={downloadCsvReport} className="h-7 text-xs gap-1">
                 <Download className="w-3 h-3" /> Export
               </Button>
@@ -346,20 +360,8 @@ export default function UtilityDashboard() {
 
                 <div className="flex items-center gap-3 self-end sm:self-center">
                   <span className="text-xs text-muted-foreground font-medium">{alert.confidence}% confidence</span>
-                  <Badge variant={alert.severity === 'CRITICAL' ? 'destructive' : 'outline'}>
-                    {alert.severity}
-                  </Badge>
-                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
-                    alert.status === 'OPEN'
-                      ? 'bg-red-500/10 text-red-500 border-red-500/20'
-                      : alert.status === 'INVESTIGATING'
-                      ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
-                      : alert.status === 'CONFIRMED'
-                      ? 'bg-purple-500/10 text-purple-500 border-purple-500/20'
-                      : 'bg-green-500/10 text-green-500 border-green-500/20'
-                  }`}>
-                    {alert.status}
-                  </span>
+                  <StatusBadge status={alert.severity} showDot={false} />
+                  <StatusBadge status={alert.status} />
                 </div>
               </div>
             ))}
