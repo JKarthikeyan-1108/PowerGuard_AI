@@ -57,7 +57,7 @@ export const errorHandler = (err: Error | AppError, req: Request, res: Response,
     res.status(503).json({
       success: false,
       code: 'DATABASE_UNAVAILABLE',
-      error: 'Database unavailable. Cannot connect to MySQL server.',
+      error: 'Database unavailable. Cannot connect to PostgreSQL server.',
     });
     return;
   }

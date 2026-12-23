@@ -15,7 +15,7 @@ export class MetersService {
     if (type) where.type = type as any;
     if (search) {
       where.OR = [
-        { serialNumber: { contains: search } },
+        { serialNumber: { contains: search, mode: 'insensitive' } },
       ];
     }
 

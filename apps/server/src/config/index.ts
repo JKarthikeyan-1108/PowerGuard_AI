@@ -39,17 +39,37 @@ export function resolveStartupFeatures(env: NodeJS.ProcessEnv = process.env) {
 const isProduction = (process.env.NODE_ENV || 'development') === 'production';
 const startupFeatures = resolveStartupFeatures(process.env);
 
+const DEV_JWT_SECRET = 'dev-secret-change-in-production';
+const DEV_JWT_REFRESH_SECRET = 'dev-refresh-secret';
+const DEV_CSRF_SECRET = 'dev-csrf-secret-change-in-production';
+
+export function resolveRequiredSecret(
+  name: string,
+  envValue: string | undefined,
+  devFallback: string,
+  prod = isProduction
+): string {
+  const value = (envValue || '').trim();
+  if (prod) {
+    if (!value || value === devFallback) {
+      throw new Error(`Missing or insecure required production environment variable: ${name}`);
+    }
+    return value;
+  }
+  return value || devFallback;
+}
+
 const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
-  port: parseInt(process.env.SERVER_PORT || '4000', 10),
+  port: parseInt(process.env.PORT || process.env.SERVER_PORT || '4000', 10),
   
   database: {
-    url: process.env.DATABASE_URL || 'mysql://root:powerguard@localhost:3306/powerguard',
+    url: process.env.DATABASE_URL || '',
   },
 
   jwt: {
-    secret: process.env.JWT_SECRET || 'dev-secret-change-in-production',
-    refreshSecret: process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret',
+    secret: resolveRequiredSecret('JWT_SECRET', process.env.JWT_SECRET, DEV_JWT_SECRET),
+    refreshSecret: resolveRequiredSecret('JWT_REFRESH_SECRET', process.env.JWT_REFRESH_SECRET, DEV_JWT_REFRESH_SECRET),
     expiresIn: process.env.JWT_EXPIRES_IN || '15m',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   },
@@ -65,7 +85,7 @@ const config = {
   },
 
   csrf: {
-    secret: process.env.CSRF_SECRET || 'dev-csrf-secret-change-in-production',
+    secret: resolveRequiredSecret('CSRF_SECRET', process.env.CSRF_SECRET, DEV_CSRF_SECRET),
   },
 
   google: {

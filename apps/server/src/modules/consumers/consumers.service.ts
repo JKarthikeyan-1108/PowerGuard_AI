@@ -12,10 +12,10 @@ export class ConsumersService {
     const where: Prisma.ConsumerProfileWhereInput = {};
     if (search) {
       where.OR = [
-        { accountNumber: { contains: search } },
-        { user: { firstName: { contains: search } } },
-        { user: { lastName: { contains: search } } },
-        { user: { email: { contains: search } } },
+        { accountNumber: { contains: search, mode: 'insensitive' } },
+        { user: { firstName: { contains: search, mode: 'insensitive' } } },
+        { user: { lastName: { contains: search, mode: 'insensitive' } } },
+        { user: { email: { contains: search, mode: 'insensitive' } } },
       ];
     }
 

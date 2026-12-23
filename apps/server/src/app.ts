@@ -36,6 +36,9 @@ import ingestRoutes from './modules/integration/ingest.routes';
 
 const app = express();
 
+// Render terminates TLS behind a reverse proxy; trust the first hop for req.ip and Secure cookies
+app.set('trust proxy', 1);
+
 // ── Security ─────────────────────────────────────
 app.use(helmet({
   contentSecurityPolicy: false, // Allow inline scripts for dev

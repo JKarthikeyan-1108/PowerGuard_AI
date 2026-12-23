@@ -122,7 +122,7 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
       res.status(503).json({
         success: false,
         code: 'DATABASE_UNAVAILABLE',
-        error: 'Database unavailable. MySQL connection failed; verify the database server is running.',
+        error: 'Database unavailable. PostgreSQL connection failed; verify the database server is running.',
       });
       return;
     }

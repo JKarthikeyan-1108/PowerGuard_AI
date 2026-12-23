@@ -45,6 +45,11 @@ const otpLimiter = rateLimit({
 router.get('/csrf-token', csrfTokenHandler);
 
 /**
+ * GET /api/auth/socket-token - Issue short-lived JWT for cross-domain Socket.IO auth
+ */
+router.get('/socket-token', authenticate, authController.socketToken.bind(authController));
+
+/**
  * @swagger
  * /api/auth/login:
  *   post:

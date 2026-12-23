@@ -8,38 +8,65 @@ export function useSocket(namespace = '') {
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('accessToken');
+    let active = true;
+    let socket: Socket | null = null;
 
-    if (!token) {
-      console.warn('Socket connection aborted: No authentication token found.');
-      return;
-    }
+    const init = async () => {
+      let token = localStorage.getItem('accessToken');
+      if (!token) {
+        try {
+          const res = await fetch('/api/auth/socket-token', {
+            credentials: 'include',
+            cache: 'no-store',
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (typeof data?.token === 'string') {
+              token = data.token;
+            }
+          }
+        } catch {
+          // Ignore network error; warn below if still unauthenticated
+        }
+      }
 
-    const socket = io(`${SOCKET_URL}${namespace}`, {
-      auth: { token },
-      transports: ['websocket'],
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000,
-    });
+      if (!active) return;
 
-    socketRef.current = socket;
+      if (!token) {
+        console.warn('Socket connection aborted: No authentication token found.');
+        return;
+      }
 
-    socket.on('connect', () => {
-      console.log('🟢 Socket.IO Connected');
-      setIsConnected(true);
-    });
+      socket = io(`${SOCKET_URL}${namespace}`, {
+        auth: { token },
+        withCredentials: true,
+        transports: ['websocket', 'polling'],
+        reconnectionAttempts: 5,
+        reconnectionDelay: 1000,
+      });
 
-    socket.on('disconnect', () => {
-      console.log('🔴 Socket.IO Disconnected');
-      setIsConnected(false);
-    });
+      socketRef.current = socket;
 
-    socket.on('connect_error', (error) => {
-      console.error('❌ Socket.IO Connection Error:', error);
-    });
+      socket.on('connect', () => {
+        console.log('🟢 Socket.IO Connected');
+        setIsConnected(true);
+      });
+
+      socket.on('disconnect', () => {
+        console.log('🔴 Socket.IO Disconnected');
+        setIsConnected(false);
+      });
+
+      socket.on('connect_error', (error) => {
+        console.error('❌ Socket.IO Connection Error:', error);
+      });
+    };
+
+    void init();
 
     return () => {
-      socket.disconnect();
+      active = false;
+      socket?.disconnect();
     };
   }, [namespace]);
 

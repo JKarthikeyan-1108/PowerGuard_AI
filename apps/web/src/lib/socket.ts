@@ -2,6 +2,20 @@ import { io, Socket } from 'socket.io-client';
 
 const sockets: Record<string, Socket> = {};
 
+async function fetchSocketToken(): Promise<string | null> {
+  try {
+    const res = await fetch('/api/auth/socket-token', {
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data?.token === 'string' ? data.token : null;
+  } catch {
+    return null;
+  }
+}
+
 export const connectSocket = (namespace: string = '/'): Socket => {
   if (sockets[namespace]?.connected) return sockets[namespace];
 
@@ -9,11 +23,20 @@ export const connectSocket = (namespace: string = '/'): Socket => {
   const url = `${wsUrl}${namespace === '/' ? '' : namespace}`;
 
   const socket = io(url, {
-    // HttpOnly cookies are sent automatically with withCredentials
+    autoConnect: false,
     withCredentials: true,
     transports: ['websocket', 'polling'],
     reconnectionAttempts: 5,
     reconnectionDelay: 3000,
+  });
+
+  // Fetch short-lived JWT same-origin via Vercel /api rewrite so cross-domain Render sockets authenticate
+  void fetchSocketToken().then((token) => {
+    if (!token) return;
+    socket.auth = { token };
+    if (!socket.connected) {
+      socket.connect();
+    }
   });
 
   socket.on('connect', () => {

@@ -1,4 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import config from '../../config';
 import { authService } from './auth.service';
 import { AuthRequest } from '../../middleware/authenticate';
 import { setAuthCookies, clearAuthCookies, REFRESH_TOKEN_COOKIE } from '../../middleware/cookieAuth';
@@ -211,6 +213,16 @@ export class AuthController {
   async me(req: AuthRequest, res: Response, next: NextFunction) {
     // Alias for getProfile — some clients use /me convention
     return this.getProfile(req, res, next);
+  }
+
+  async socketToken(req: AuthRequest, res: Response) {
+    const user = req.user!;
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role, scope: 'socket' },
+      config.jwt.secret,
+      { expiresIn: '5m' }
+    );
+    res.json({ success: true, token });
   }
 
   async deleteMyAccount(req: AuthRequest, res: Response, next: NextFunction) {

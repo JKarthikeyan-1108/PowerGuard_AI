@@ -174,7 +174,7 @@ async function main() {
   // Link roles to consumer users
   const createdConsumers = await prisma.user.findMany({ where: { email: { contains: 'consumer' } } });
   for (const c of createdConsumers) {
-    // Note: createMany doesn't support nested connections in mysql easily, so we update
+    // Note: createMany doesn't support nested relation connections, so we connect roles per user
     await prisma.user.update({
       where: { id: c.id },
       data: { roles: { connect: [{ id: consumerRole.id }] } }

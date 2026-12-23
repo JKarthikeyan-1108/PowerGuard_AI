@@ -18,11 +18,11 @@ if (!mqttClient) {
   logger.info('MQTT subscriber disabled (set MQTT_BROKER_URL or ENABLE_MQTT=true to enable)');
 }
 
-// Initialize optional Legacy MySQL Scheduler (disabled in production unless explicitly enabled)
+// Initialize optional Legacy Scheduler (disabled in production unless explicitly enabled)
 if (config.features.enableLegacyScheduler) {
   schedulerService.start();
 } else {
-  logger.info('Legacy MySQL scheduler disabled (set ENABLE_LEGACY_SCHEDULER=true to enable)');
+  logger.info('Legacy scheduler disabled (set ENABLE_LEGACY_SCHEDULER=true to enable)');
 }
 
 // Start server

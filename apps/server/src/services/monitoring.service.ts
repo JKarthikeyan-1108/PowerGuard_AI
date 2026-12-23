@@ -309,16 +309,16 @@ class MonitoringService {
       const latency = Date.now() - start;
       const uptimeSec = Math.floor((Date.now() - this.startTime) / 1000);
       return {
-        name: 'MySQL Database',
+        name: 'PostgreSQL Database (Supabase)',
         status: latency < 500 ? 'HEALTHY' : 'DEGRADED',
         latencyMs: latency,
         uptime: this.formatUptime(uptimeSec),
-        version: '8.0',
+        version: 'postgresql',
         lastChecked: new Date().toISOString(),
       };
     } catch (error: any) {
       return {
-        name: 'MySQL Database',
+        name: 'PostgreSQL Database (Supabase)',
         status: 'DOWN',
         latencyMs: Date.now() - start,
         uptime: '0s',

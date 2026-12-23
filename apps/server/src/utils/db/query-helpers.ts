@@ -26,7 +26,7 @@ export function generateSearchQuery(fields: string[], query?: string) {
   
   return {
     OR: fields.map((field) => ({
-      [field]: { contains: query },
+      [field]: { contains: query, mode: 'insensitive' as const },
     })),
   };
 }

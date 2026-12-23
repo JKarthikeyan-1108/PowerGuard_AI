@@ -15,21 +15,41 @@ export const initSocketIO = (server: HttpServer) => {
     },
   });
 
-  // Authentication Middleware
-  io.use((socket, next) => {
-    const token = socket.handshake.auth.token;
-    if (!token) {
+  // Authentication Middleware (shared across default and domain namespaces)
+  const authenticateSocket = (socket: Socket, next: (err?: Error) => void) => {
+    const token = socket.handshake.auth?.token;
+    if (!token || typeof token !== 'string') {
       return next(new Error('Authentication error: Token missing'));
     }
 
     jwt.verify(token, config.jwt.secret, (err: any, decoded: any) => {
       if (err) return next(new Error('Authentication error: Invalid token'));
-      
+
       // Attach user info to socket
       (socket as any).user = decoded;
       next();
     });
-  });
+  };
+
+  io.use(authenticateSocket);
+
+  // Register auth middleware on dynamic namespaces used by ReadingProcessor & dashboards
+  for (const ns of ['/alerts', '/consumer', '/readings', '/dashboard']) {
+    const nsp = io.of(ns);
+    nsp.use(authenticateSocket);
+    nsp.on('connection', (socket: Socket) => {
+      const user = (socket as any).user;
+      logger.info(`🔌 Socket connected [${ns}]: ${socket.id} (User: ${user?.email})`);
+      socket.on('join_room', (room: string) => {
+        socket.join(room);
+        logger.debug(`Socket ${socket.id} joined room ${room} in ${ns}`);
+      });
+      socket.on('leave_room', (room: string) => {
+        socket.leave(room);
+        logger.debug(`Socket ${socket.id} left room ${room} in ${ns}`);
+      });
+    });
+  }
 
   io.on('connection', (socket: Socket) => {
     const user = (socket as any).user;
