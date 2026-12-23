@@ -20,14 +20,12 @@ describe('Deployment config & Socket.IO auth hardening', () => {
     process.env.PORT = '10000';
     process.env.SERVER_PORT = '4000';
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const loaded = require('../config').default;
       expect(loaded.port).toBe(10000);
     });
   });
 
   it('fails fast in production when JWT or CSRF secrets are missing or insecure', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { resolveRequiredSecret } = require('../config');
     expect(() =>
       resolveRequiredSecret('JWT_SECRET', undefined, 'dev-secret-change-in-production', true)
