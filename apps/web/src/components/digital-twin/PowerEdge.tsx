@@ -1,5 +1,37 @@
 import React from 'react';
-import { BaseEdge, EdgeProps, getBezierPath } from '@xyflow/react';
+import { BaseEdge, type EdgeProps, getBezierPath } from '@xyflow/react';
+
+export type PowerEdgeState = 'ONLINE' | 'WARNING' | 'CRITICAL' | 'OFFLINE';
+
+const EDGE_STATE_STYLES: Record<
+  PowerEdgeState,
+  { track: string; flow: string; duration: string; animated: boolean }
+> = {
+  ONLINE: {
+    track: '#334155',
+    flow: '#10b981',
+    duration: '1.1s',
+    animated: true,
+  },
+  WARNING: {
+    track: '#78350f',
+    flow: '#f59e0b',
+    duration: '0.85s',
+    animated: true,
+  },
+  CRITICAL: {
+    track: '#7f1d1d',
+    flow: '#ef4444',
+    duration: '0.55s',
+    animated: true,
+  },
+  OFFLINE: {
+    track: '#1e293b',
+    flow: '#475569',
+    duration: '0s',
+    animated: false,
+  },
+};
 
 export const PowerEdge = ({
   sourceX,
@@ -11,6 +43,7 @@ export const PowerEdge = ({
   style = {},
   markerEnd,
   animated,
+  data,
 }: EdgeProps) => {
   const [edgePath] = getBezierPath({
     sourceX,
@@ -21,38 +54,40 @@ export const PowerEdge = ({
     targetPosition,
   });
 
+  const rawState = (
+    (data as { edgeState?: PowerEdgeState } | undefined)?.edgeState ||
+    (animated ? 'ONLINE' : 'OFFLINE')
+  ).toUpperCase() as PowerEdgeState;
+
+  const palette = EDGE_STATE_STYLES[rawState] ?? EDGE_STATE_STYLES.ONLINE;
+  const shouldAnimate = rawState !== 'OFFLINE' && (animated ?? palette.animated);
+
   return (
     <>
-      {/* Background track edge */}
-      <BaseEdge 
-        path={edgePath} 
-        markerEnd={markerEnd} 
-        style={{ ...style, stroke: '#334155', strokeWidth: 2, strokeOpacity: 0.5 }} 
+      <BaseEdge
+        path={edgePath}
+        markerEnd={markerEnd}
+        style={{
+          ...style,
+          stroke: palette.track,
+          strokeWidth: 2,
+          strokeOpacity: rawState === 'OFFLINE' ? 0.35 : 0.65,
+          strokeDasharray: rawState === 'OFFLINE' ? '4 4' : undefined,
+        }}
       />
-      
-      {/* Foreground animated edge for active power flow */}
-      {animated && (
+
+      {shouldAnimate ? (
         <BaseEdge
           path={edgePath}
           style={{
             ...style,
-            stroke: '#10b981', // Emerald 500
-            strokeWidth: 2,
+            stroke: palette.flow,
+            strokeWidth: rawState === 'CRITICAL' ? 2.5 : 2,
             strokeDasharray: '8 6',
-            animation: 'flow 1s linear infinite',
+            animation: `pgPowerFlow ${palette.duration} linear infinite`,
           }}
         />
-      )}
-      
-      {/* Inline styles for the animation keyframes since tailwind doesn't natively do stroke-dashoffset well */}
-      <style>
-        {`
-          @keyframes flow {
-            from { stroke-dashoffset: 24; }
-            to { stroke-dashoffset: 0; }
-          }
-        `}
-      </style>
+      ) : null}
     </>
   );
 };
