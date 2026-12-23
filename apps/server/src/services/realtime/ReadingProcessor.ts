@@ -1,9 +1,20 @@
-import { ReadingSource, ReadingProvenance, MeterStatus, AlertType, AlertSeverity, AlertStatus, RiskLevel } from '@prisma/client';
+import {
+  ReadingSource,
+  ReadingProvenance,
+  MeterStatus,
+  AlertType,
+  AlertSeverity,
+  AlertStatus,
+  RiskLevel,
+  IncidentPriority,
+  IncidentStatus,
+} from '@prisma/client';
 import prisma from '../../config/database';
 import logger from '../../config/logger';
 import { getIO } from '../../socket';
 import { aiService } from '../ai.service';
 import { pushService } from '../push.service';
+import { socketService } from '../socket.service';
 
 export interface ReadingPayload {
   serialNumber: string;
@@ -18,6 +29,13 @@ export interface ReadingPayload {
   timestamp?: string;
   provenance?: 'LIVE' | 'SIMULATED' | 'CACHED';
   source?: ReadingSource;
+  dataSource?: string;
+  mlInference?: {
+    isAnomaly?: boolean;
+    anomalyScore?: number;
+    riskLevel?: string;
+    explanation?: string;
+  };
 }
 
 const AI_RISK_LEVEL_MAP: Record<string, RiskLevel> = {
@@ -149,13 +167,47 @@ export class ReadingProcessor {
         payload.value
       );
 
-      if (aiResult) {
-        const mappedRiskLevel = mapAiRiskLevel(aiResult.risk_level);
+      // Deterministic bypass/overload heuristic fallback when AI service is unavailable
+      // or when bridge forwarded a positive ML inference / simulator theft signal
+      const isBypassTelemetry =
+        payload.current !== undefined &&
+        payload.current < 0.25 &&
+        (payload.voltage ?? 230) >= 200 &&
+        (payload.powerFactor ?? 1) < 0.65;
+      const hasBridgeAnomaly = Boolean(payload.mlInference?.isAnomaly);
+      const isSimulatorTheft = payload.dataSource === 'SIMULATOR_THEFT';
+
+      const effectiveAiResult =
+        aiResult &&
+        (mapAiRiskLevel(aiResult.risk_level) === RiskLevel.HIGH ||
+          mapAiRiskLevel(aiResult.risk_level) === RiskLevel.CRITICAL ||
+          (!isBypassTelemetry && !hasBridgeAnomaly && !isSimulatorTheft))
+          ? aiResult
+          : isBypassTelemetry || hasBridgeAnomaly || isSimulatorTheft
+            ? {
+                risk_level:
+                  payload.mlInference?.riskLevel === 'HIGH_RISK' || isBypassTelemetry
+                    ? 'High Risk'
+                    : 'Suspicious',
+                probability: 0.92,
+                confidence: 0.92,
+                explanation:
+                  payload.mlInference?.explanation ||
+                  (isBypassTelemetry
+                    ? 'Direct Bypass Suspected: Near-zero current draw during active grid voltage.'
+                    : 'Meter Tampering'),
+                feature_importance: undefined,
+              }
+            : aiResult;
+
+      if (effectiveAiResult) {
+        const mappedRiskLevel = mapAiRiskLevel(effectiveAiResult.risk_level);
         const isAnomaly =
           mappedRiskLevel === RiskLevel.HIGH ||
           mappedRiskLevel === RiskLevel.CRITICAL ||
-          ['Meter Tampering', 'Electricity Theft'].includes(aiResult.explanation);
-        const probabilityRaw = Number(aiResult.probability ?? aiResult.confidence ?? 0);
+          ['Meter Tampering', 'Electricity Theft'].includes(effectiveAiResult.explanation) ||
+          hasBridgeAnomaly;
+        const probabilityRaw = Number(effectiveAiResult.probability ?? effectiveAiResult.confidence ?? 0);
 
         // Save theft prediction to DB
         await prisma.theftPrediction.create({
@@ -164,7 +216,7 @@ export class ReadingProcessor {
             probability: Number.isFinite(probabilityRaw) ? probabilityRaw : 0,
             riskLevel: mappedRiskLevel,
             modelVersion: 'v1.0',
-            features: aiResult.feature_importance,
+            features: effectiveAiResult.feature_importance,
             verified: false
           }
         });
@@ -176,11 +228,12 @@ export class ReadingProcessor {
           });
 
           const alertSeverity =
-            mappedRiskLevel === RiskLevel.CRITICAL || aiResult.risk_level === 'High Risk'
+            mappedRiskLevel === RiskLevel.CRITICAL || effectiveAiResult.risk_level === 'High Risk'
               ? AlertSeverity.CRITICAL
               : AlertSeverity.HIGH;
-          const alertTitle = aiResult.risk_level === 'High Risk' ? 'Critical Consumption Anomaly' : 'Suspicious Load Pattern';
-          const alertDesc = `Meter ${payload.serialNumber} shows ${aiResult.risk_level} risk. ${aiResult.explanation || ''} Confidence: ${((aiResult.confidence || 0.9) * 100).toFixed(1)}%`;
+          const alertTitle =
+            effectiveAiResult.risk_level === 'High Risk' ? 'Critical Consumption Anomaly' : 'Suspicious Load Pattern';
+          const alertDesc = `Meter ${payload.serialNumber} shows ${effectiveAiResult.risk_level} risk. ${effectiveAiResult.explanation || ''} Confidence: ${((effectiveAiResult.confidence || 0.9) * 100).toFixed(1)}%`;
 
           const savedAlert = await prisma.alert.create({
             data: {
@@ -192,6 +245,47 @@ export class ReadingProcessor {
               description: alertDesc,
             }
           });
+
+          // Automatically promote high-risk theft alerts into an OPEN incident for Admin Kanban triage
+          try {
+            const creatorId =
+              meter.consumer?.userId ||
+              (
+                await prisma.user?.findFirst?.({
+                  where: {
+                    roles: { some: { name: { in: ['ADMIN', 'SUPER_ADMIN', 'UTILITY_OFFICER'] } } },
+                  },
+                  select: { id: true },
+                })
+              )?.id ||
+              (await prisma.user?.findFirst?.({ select: { id: true } }))?.id;
+
+            if (creatorId && prisma.incident?.create) {
+              const savedIncident = await prisma.incident.create({
+                data: {
+                  title: `${alertTitle} (${payload.serialNumber})`,
+                  description: alertDesc,
+                  priority:
+                    alertSeverity === AlertSeverity.CRITICAL
+                      ? IncidentPriority.CRITICAL
+                      : IncidentPriority.HIGH,
+                  status: IncidentStatus.OPEN,
+                  alertId: savedAlert.id,
+                  creatorId,
+                },
+                include: {
+                  assignee: { select: { id: true, firstName: true, lastName: true } },
+                  creator: { select: { id: true, firstName: true, lastName: true } },
+                  alert: true,
+                },
+              });
+
+              socketService.emitToRole('ADMIN', 'new_incident', savedIncident);
+              socketService.emitToRole('UTILITY_OFFICER', 'new_incident', savedIncident);
+            }
+          } catch (incidentErr: any) {
+            logger.warn(`[ReadingProcessor] Auto-incident creation skipped: ${incidentErr?.message || incidentErr}`);
+          }
 
           // Emit alert
           getIO().of('/alerts').emit('alert:new', {

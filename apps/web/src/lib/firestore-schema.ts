@@ -174,3 +174,23 @@ export interface FirestoreModelMetadata {
   };
   isActive: boolean;
 }
+
+// ── 9. Incidents ('incidents') ──────────────────────────────────
+export interface FirestoreIncidentComment {
+  id: string;
+  content: string;
+  createdAt: string;
+  user?: { firstName?: string; lastName?: string };
+}
+
+export interface FirestoreIncident {
+  id: string;
+  title: string;
+  description: string;
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  status: 'OPEN' | 'INVESTIGATING' | 'RESOLVED' | 'CLOSED';
+  alertId?: string;
+  meterId?: string;
+  createdAt: string;
+  comments: FirestoreIncidentComment[];
+}

@@ -32,6 +32,7 @@ import integrationRoutes from './modules/integration/integration.routes';
 import incidentsRoutes from './modules/incidents/incidents.routes';
 import devicesRoutes from './modules/devices/devices.routes';
 import demoRoutes from './modules/demo/demo.routes';
+import ingestRoutes from './modules/integration/ingest.routes';
 
 const app = express();
 
@@ -55,6 +56,12 @@ const limiter = rateLimit({
   message: { error: 'Too many requests, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) =>
+    req.path === '/health' ||
+    req.path === '/ingest' ||
+    req.ip === '127.0.0.1' ||
+    req.ip === '::1' ||
+    req.ip === '::ffff:127.0.0.1',
 });
 app.use('/api/', limiter);
 
@@ -104,6 +111,7 @@ app.use('/api/integration', integrationRoutes);
 app.use('/api/incidents', incidentsRoutes);
 app.use('/api/devices', devicesRoutes);
 app.use('/api/demo', demoRoutes);
+app.use('/api/ingest', ingestRoutes);
 
 // ── Error Handling ───────────────────────────────
 app.use(notFoundHandler);

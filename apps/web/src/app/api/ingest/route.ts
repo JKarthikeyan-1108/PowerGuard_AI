@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { getExpressBackendUrl } from '@/lib/backend-proxy';
 import { saveReadingToFirestore } from '@/lib/firestore-service';
 import type { FirestoreReading, DataSource } from '@/lib/firestore-schema';
 
@@ -129,6 +130,34 @@ export async function POST(req: NextRequest) {
       console.warn('[Ingest] Prediction trigger warning:', err);
     }
 
+    // 5. Bridge reading + inference to Express backend (/api/ingest) when reachable
+    let bridgeStatus: 'forwarded' | 'skipped' | 'offline' = 'skipped';
+    const expressUrl = getExpressBackendUrl();
+    if (expressUrl && expressUrl !== req.nextUrl.origin) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2000);
+        const bridgeRes = await fetch(`${expressUrl}/api/ingest`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey || 'pg-sim-key-2026',
+          },
+          body: JSON.stringify({
+            ...data,
+            timestamp: readingTimestamp,
+            isSimulated: readingRecord.isSimulated,
+            mlInference: anomalyResult,
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        bridgeStatus = bridgeRes.ok ? 'forwarded' : 'offline';
+      } catch {
+        bridgeStatus = 'offline';
+      }
+    }
+
     return NextResponse.json(
       {
         status: 'success',
@@ -138,6 +167,7 @@ export async function POST(req: NextRequest) {
         validationStatus: 'VALID',
         isSimulated: readingRecord.isSimulated,
         mlInference: anomalyResult,
+        bridgeStatus,
       },
       { status: 201 }
     );

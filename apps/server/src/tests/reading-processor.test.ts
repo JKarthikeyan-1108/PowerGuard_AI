@@ -171,4 +171,99 @@ describe('ReadingProcessor & REST Telemetry Ingestion', () => {
       .send({ serialNumber: 'PZEM-001', value: 1.45, timestamp: 'bad-timestamp' });
     expect(badTs.status).toBe(400);
   });
+
+  it('auto-creates an OPEN incident and promotes bypass telemetry in ReadingProcessor when AI returns null', async () => {
+    jest.spyOn(prisma.meter, 'findUnique').mockResolvedValue({
+      id: 'meter-bypass-1',
+      consumerId: 'cons-1',
+      type: 'RESIDENTIAL',
+      latitude: 13.0827,
+      longitude: 80.2707,
+      consumer: { userId: 'user-admin-1' },
+    } as any);
+    jest.spyOn(prisma.meter, 'update').mockResolvedValue({} as any);
+    jest.spyOn(prisma.meterReading, 'findFirst').mockResolvedValue(null);
+    jest.spyOn(prisma.meterReading, 'create').mockResolvedValue({ id: 'rdg-bypass-1' } as any);
+    jest.spyOn(prisma.meterReading, 'update').mockResolvedValue({} as any);
+    jest.spyOn(prisma.theftPrediction, 'create').mockResolvedValue({ id: 'pred-1' } as any);
+    jest.spyOn(prisma.alert, 'create').mockResolvedValue({
+      id: 'alert-bypass-1',
+      status: 'NEW',
+      createdAt: new Date(),
+    } as any);
+    const incidentCreateSpy = jest
+      .spyOn(prisma.incident, 'create')
+      .mockResolvedValue({ id: 'inc-bypass-1', status: 'OPEN', priority: 'CRITICAL' } as any);
+
+    const { aiService } = await import('../services/ai.service');
+    jest.spyOn(aiService, 'predictTheft').mockResolvedValue(null);
+
+    await readingProcessor.process({
+      serialNumber: 'MTR-001',
+      value: 11.5,
+      voltage: 230.1,
+      current: 0.09,
+      powerFactor: 0.42,
+      frequency: 50,
+      provenance: 'SIMULATED',
+      dataSource: 'SIMULATOR_THEFT',
+    });
+
+    expect(incidentCreateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          alertId: 'alert-bypass-1',
+          priority: 'CRITICAL',
+          status: 'OPEN',
+          creatorId: 'user-admin-1',
+        }),
+      })
+    );
+  });
+
+  it('accepts POST /api/ingest with x-api-key, upserts missing simulated meter, and forwards to readingProcessor', async () => {
+    jest.spyOn(prisma.meter, 'findUnique').mockResolvedValue(null);
+    jest.spyOn(prisma.consumerProfile, 'findFirst').mockResolvedValue({ id: 'cons-1', areaId: 'area-1' } as any);
+    const meterCreateSpy = jest.spyOn(prisma.meter, 'create').mockResolvedValue({ id: 'meter-sim-1' } as any);
+    const processSpy = jest.spyOn(readingProcessor, 'process').mockResolvedValue();
+
+    const unauth = await request(app).post('/api/ingest').send({ meterId: 'MTR-001' });
+    expect(unauth.status).toBe(401);
+
+    const res = await request(app)
+      .post('/api/ingest')
+      .set('x-api-key', 'pg-sim-key-2026')
+      .send({
+        meterId: 'MTR-001',
+        voltage: 230.4,
+        current: 0.08,
+        power: 8.1,
+        powerFactor: 0.44,
+        frequency: 50.0,
+        cumulativeEnergyKwh: 120.5,
+        dataSource: 'SIMULATOR_THEFT',
+        isSimulated: true,
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.meterId).toBe('MTR-001');
+    expect(meterCreateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          serialNumber: 'MTR-001',
+          latitude: 13.0827,
+          longitude: 80.2707,
+        }),
+      })
+    );
+    expect(processSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        serialNumber: 'MTR-001',
+        value: 8.1,
+        current: 0.08,
+        provenance: 'SIMULATED',
+        dataSource: 'SIMULATOR_THEFT',
+      })
+    );
+  });
 });
