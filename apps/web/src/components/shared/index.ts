@@ -20,3 +20,15 @@ export {
   type TimeRangeOption,
   type TimeRangeValue,
 } from './TimeRangePill';
+export {
+  HoldToConfirmButton,
+  type HoldToConfirmButtonProps,
+} from './HoldToConfirmButton';
+export {
+  ProgressExportButton,
+  type ProgressExportButtonProps,
+} from './ProgressExportButton';
+export {
+  ExpandingSearch,
+  type ExpandingSearchProps,
+} from './ExpandingSearch';

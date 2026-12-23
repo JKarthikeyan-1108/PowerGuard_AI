@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Search, Filter, MoreHorizontal, FileDown, CheckCircle2, AlertTriangle, Ban } from 'lucide-react';
+import { Filter, MoreHorizontal, FileDown, CheckCircle2, AlertTriangle, Ban } from 'lucide-react';
+import { ExpandingSearch, ProgressExportButton } from '@/components/shared';
 import { toast } from 'sonner';
 import { downloadCsv } from '@/lib/utils';
 
@@ -66,9 +67,12 @@ export default function UtilityConsumersPage() {
           <p className="text-muted-foreground mt-1">View and manage consumers in your jurisdiction.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2" onClick={handleExportCsv}>
-            <FileDown className="h-4 w-4" /> Export CSV
-          </Button>
+          <ProgressExportButton
+            onExport={handleExportCsv}
+            label="Export CSV"
+            size="default"
+            icon={FileDown}
+          />
           <Button onClick={() => toast.info('New consumer accounts are onboarded via /register or meter registration')}>
             Add Consumer
           </Button>
@@ -80,16 +84,12 @@ export default function UtilityConsumersPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <CardTitle>All Consumers</CardTitle>
             <div className="flex items-center gap-2">
-              <div className="relative w-full sm:w-72">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  type="text" 
-                  placeholder="Search by name or account..." 
-                  className="pl-9 h-9"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
+              <ExpandingSearch
+                value={searchTerm}
+                onChange={setSearchTerm}
+                placeholder="Search by name or account..."
+                ariaLabel="Search consumers"
+              />
               <Button
                 variant="outline"
                 size="icon"

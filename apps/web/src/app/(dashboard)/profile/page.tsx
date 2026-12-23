@@ -24,7 +24,9 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import api from '@/lib/api';
 import { changePassword } from '@/lib/auth-api';
+import { HoldToConfirmButton } from '@/components/shared';
 
 // ── Tabs ─────────────────────────────────────────────────
 const TABS = [
@@ -185,6 +187,16 @@ function SecurityTab() {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    try {
+      await api.delete('/auth/me');
+      toast.success('Account deleted successfully');
+      await logout();
+    } catch {
+      toast.error('Account deletion requires a live backend connection');
+    }
+  };
+
   const toggle = (key: keyof typeof shows) => setShows((s) => ({ ...s, [key]: !s[key] }));
 
   return (
@@ -259,6 +271,31 @@ function SecurityTab() {
         >
           {isLoggingOut ? <><Loader2 className="h-4 w-4 animate-spin" /> Signing out...</> : <><LogOut className="h-4 w-4" /> Sign Out All Sessions</>}
         </button>
+      </div>
+
+      {/* Danger Zone Card */}
+      <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/40 dark:bg-red-950/15 p-5">
+        <div className="flex items-center gap-2.5 mb-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-100 dark:bg-red-900/30">
+            <AlertCircle className="h-4.5 w-4.5 text-red-600 dark:text-red-400" />
+          </div>
+          <div>
+            <h4 className="text-sm font-semibold text-red-700 dark:text-red-300">Danger Zone</h4>
+            <p className="text-xs text-red-600/80 dark:text-red-400/80">
+              Permanently delete your profile and personal telemetry links. Hold to confirm.
+            </p>
+          </div>
+        </div>
+        <HoldToConfirmButton
+          onConfirm={handleDeleteAccount}
+          label="Hold to Delete Account"
+          holdingLabel="Keep holding to delete..."
+          confirmedLabel="Account Deleted"
+          variant="destructive"
+          size="lg"
+          className="w-full rounded-xl"
+          ariaLabel="Hold to delete account permanently"
+        />
       </div>
     </div>
   );
@@ -361,7 +398,7 @@ export default function ProfilePage() {
             }`}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">{label}</span>
+            <span className="sr-only sm:not-sr-only">{label}</span>
           </button>
         ))}
       </div>

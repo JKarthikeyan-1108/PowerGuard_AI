@@ -8,12 +8,12 @@ import {
   ChartCard,
   KpiCard,
   PageHeader,
+  ProgressExportButton,
   TimeRangePill,
   type TimeRangeValue,
 } from '@/components/shared';
-import { Button } from '@/components/ui/button';
 import { downloadCsv } from '@/lib/utils';
-import { Activity, Download, ShieldAlert, TrendingDown, Zap } from 'lucide-react';
+import { Activity, ShieldAlert, TrendingDown, Zap } from 'lucide-react';
 
 interface EnergyComparisonDatum extends Record<string, unknown> {
   label: string;
@@ -224,15 +224,11 @@ export default function AnalyticsPage() {
           subtitle="Comparison by period (MWh)"
           className="lg:col-span-2"
           action={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 gap-2"
-              onClick={handleExportCsv}
-            >
-              <Download className="h-4 w-4" /> Export
-            </Button>
+            <ProgressExportButton
+              onExport={handleExportCsv}
+              label="Export"
+              ariaLabel="Export grid analytics CSV"
+            />
           }
         >
           <EvilBarChart

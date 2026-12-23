@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Search, Filter, MoreHorizontal, UserPlus, Shield, UserCog, User } from 'lucide-react';
+import { Filter, MoreHorizontal, UserPlus, Shield, UserCog, User } from 'lucide-react';
+import { ExpandingSearch, HoldToConfirmButton } from '@/components/shared';
 import { toast } from 'sonner';
 
 const INITIAL_USERS = [
@@ -47,6 +48,11 @@ export default function AdminUsersPage() {
     toast.success('Updated user status');
   };
 
+  const handleDeleteUser = (id: string, name: string) => {
+    setUsers((prev) => prev.filter((u) => u.id !== id));
+    toast.success(`Removed user ${name}`);
+  };
+
   const getRoleBadge = (role: string) => {
     switch(role) {
       case 'ADMIN': return <Badge variant="outline" className="bg-purple-500/10 text-purple-500 border-purple-500/20 gap-1"><Shield className="h-3 w-3" /> Admin</Badge>;
@@ -75,16 +81,12 @@ export default function AdminUsersPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <CardTitle>System Users</CardTitle>
             <div className="flex items-center gap-2">
-              <div className="relative w-full sm:w-72">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  type="text" 
-                  placeholder="Search users..." 
-                  className="pl-9 h-9"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
+              <ExpandingSearch
+                value={searchTerm}
+                onChange={setSearchTerm}
+                placeholder="Search users..."
+                ariaLabel="Search system users"
+              />
               <Button
                 variant="outline"
                 size="icon"
@@ -128,16 +130,26 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-6 py-4 text-muted-foreground">{user.lastLogin}</td>
                     <td className="px-6 py-4 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => handleToggleUserStatus(user.id)}
-                        title={`Toggle status (${user.status})`}
-                        aria-label={`Toggle status for ${user.name}`}
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => handleToggleUserStatus(user.id)}
+                          title={`Toggle status (${user.status})`}
+                          aria-label={`Toggle status for ${user.name}`}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                        <HoldToConfirmButton
+                          onConfirm={() => handleDeleteUser(user.id, user.name)}
+                          label="Remove"
+                          holdingLabel="Hold..."
+                          confirmedLabel="Removed"
+                          holdDurationMs={1200}
+                          ariaLabel={`Hold to remove ${user.name}`}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}

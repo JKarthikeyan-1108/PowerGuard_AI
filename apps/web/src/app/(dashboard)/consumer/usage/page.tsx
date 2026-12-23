@@ -7,12 +7,12 @@ import {
   ChartCard,
   KpiCard,
   PageHeader,
+  ProgressExportButton,
   TimeRangePill,
   type TimeRangeValue,
 } from '@/components/shared';
-import { Button } from '@/components/ui/button';
 import { downloadCsv } from '@/lib/utils';
-import { Activity, Calendar, Download, TrendingDown, TrendingUp } from 'lucide-react';
+import { Activity, Calendar, TrendingDown, TrendingUp } from 'lucide-react';
 
 interface UsageDatum extends Record<string, unknown> {
   label: string;
@@ -134,15 +134,11 @@ export default function UsageHistoryPage() {
         title="Consumption Trend"
         subtitle="Current vs Previous Period (kWh)"
         action={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 gap-2"
-            onClick={handleExportCsv}
-          >
-            <Download className="h-4 w-4" /> Export
-          </Button>
+          <ProgressExportButton
+            onExport={handleExportCsv}
+            label="Export"
+            ariaLabel="Export consumption history CSV"
+          />
         }
       >
         <EvilAreaChart

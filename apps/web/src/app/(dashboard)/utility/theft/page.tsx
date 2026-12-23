@@ -12,7 +12,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Columns3,
-  Search,
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
@@ -35,6 +34,7 @@ import {
   ChartCard,
   EmptyState,
   ErrorState,
+  ExpandingSearch,
   PageHeader,
   StatusBadge,
 } from '@/components/shared';
@@ -47,7 +47,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import api from '@/lib/api';
 
 interface TheftAlertRow {
@@ -475,18 +474,16 @@ export default function TheftDetectionPage() {
             >
               <div className="space-y-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="relative w-full sm:max-w-xs">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      value={searchTerm}
-                      onChange={(event) => {
-                        setSearchTerm(event.target.value);
-                        setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-                      }}
-                      placeholder="Search meter ID, account, or method..."
-                      className="pl-9 h-9"
-                    />
-                  </div>
+                  <ExpandingSearch
+                    value={searchTerm}
+                    onChange={(val) => {
+                      setSearchTerm(val);
+                      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+                    }}
+                    placeholder="Search meter ID, account, or method..."
+                    expandedWidthClass="w-full sm:w-80"
+                    ariaLabel="Search theft cases"
+                  />
                   <DataGridColumnVisibility
                     table={table}
                     trigger={

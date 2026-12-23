@@ -10,7 +10,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Menu, Moon, Sun, Search, LogOut, User, Settings, Globe, ChevronDown, RefreshCw } from 'lucide-react';
+import { Menu, Moon, Sun, LogOut, User, Settings, Globe, ChevronDown, RefreshCw } from 'lucide-react';
+import { ExpandingSearch } from '@/components/shared';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import { cn } from '@/lib/utils';
 
@@ -68,6 +69,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMenuClick }) => {
   const pageMeta = getPageMeta(pathname);
 
   const [lastUpdated, setLastUpdated] = React.useState('10 sec ago');
+  const [headerSearch, setHeaderSearch] = React.useState('');
 
   // Simulate last-updated ticker
   React.useEffect(() => {
@@ -99,23 +101,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMenuClick }) => {
         )}
       </div>
 
-      {/* Search */}
-      <div className="hidden md:flex flex-1 max-w-md">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search..."
-            className={cn(
-              'flex h-9 w-full rounded-lg border border-gray-200 dark:border-border/50 bg-gray-50/50 dark:bg-muted/30 pl-10 pr-4 text-sm transition-all duration-200',
-              'placeholder:text-gray-400 dark:placeholder:text-muted-foreground/50',
-              'focus:outline-none focus:ring-2 focus:ring-[#2F75B5]/20 focus:border-[#2F75B5]/30 focus:bg-white dark:focus:bg-background'
-            )}
-          />
-          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden lg:inline-flex h-5 select-none items-center gap-1 rounded border border-gray-200 dark:border-border bg-gray-50 dark:bg-muted px-1.5 font-mono text-[10px] font-medium text-gray-400 dark:text-muted-foreground">
-            ⌘K
-          </kbd>
-        </div>
+      {/* Expanding Search */}
+      <div className="hidden md:flex flex-1 items-center max-w-md">
+        <ExpandingSearch
+          value={headerSearch}
+          onChange={setHeaderSearch}
+          placeholder="Search meters, alerts, users..."
+          shortcutLabel="⌘K"
+          expandedWidthClass="w-full max-w-sm"
+          ariaLabel="Search workspace"
+        />
       </div>
 
       <div className="flex-1 md:hidden" />
