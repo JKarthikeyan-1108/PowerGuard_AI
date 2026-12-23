@@ -22,6 +22,8 @@
     "@mapcn": "https://mapcn.dev/r/{name}.json",
     "@evilcharts": "https://evilcharts.com/r/{name}.json",
     "@reui": "https://reui.io/r/styles/radix-nova/{name}.json",
-    "@kibo-ui": "https://www.kibo-ui.com/r/{name}.json"
+    "@kibo-ui": "https://www.kibo-ui.com/r/{name}.json",
+    "@tailark-oss": "https://oss.tailark.com/r/radix/{name}.json",
+    "@smoothui": "https://smoothui.dev/r/{name}.json"
   }
 }

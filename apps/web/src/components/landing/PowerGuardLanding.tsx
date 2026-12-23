@@ -3,13 +3,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {
   AndroidLogo,
-  ChartLineUp,
-  Circuitry,
   Cpu,
   Database,
   Globe,
   Lightning,
-  Receipt,
   ShieldCheck,
 } from '@phosphor-icons/react/ssr';
 import {
@@ -18,30 +15,13 @@ import {
   RevealBlock,
 } from './MotionPrimitives';
 import { TariffExplorerIsland } from './TariffExplorerIsland';
-
-const ARCHITECTURE_STEPS = [
-  {
-    icon: Circuitry,
-    verb: 'Measure',
-    title: 'Hardware telemetry every five seconds',
-    detail:
-      'PZEM-004T sensors feed voltage, current, power factor, and cumulative EEPROM kilowatt-hours over TLS-pinned HTTPS with offline retry buffering.',
-  },
-  {
-    icon: ChartLineUp,
-    verb: 'Forecast',
-    title: 'Bi-monthly pace alerts before slab jumps',
-    detail:
-      'FastAPI cycle regression projects end-of-cycle demand from recent daily deltas so households curb heavy loads prior to unit 501.',
-  },
-  {
-    icon: Receipt,
-    verb: 'Reconcile',
-    title: 'Verified TNPDCL ledger settlement',
-    detail:
-      'Compare official electricity bills against versioned tariff slabs, flag variance in paise precision, and retain full administrative audit trails.',
-  },
-] as const;
+import {
+  ArchitectureStepperIsland,
+  FieldShowcaseCardsIsland,
+} from './LandingInteractionsIsland';
+import StatsSection from '@/components/stats-1';
+import CapabilitiesStrip from '@/components/features-1';
+import FAQsSection from '@/components/faqs-1';
 
 const STAKEHOLDER_QUOTES = [
   {
@@ -336,9 +316,9 @@ export function PowerGuardLanding() {
           </div>
         </section>
 
-        {/* 5. Three-Column Operational Flow (hairline top rules, no box repetition, verb-led) */}
+        {/* 5. Interactive Architecture Flow (SmoothUI AnimatedStepper #1) */}
         <section id="architecture" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
-          <RevealBlock className="mb-12 max-w-2xl space-y-3">
+          <RevealBlock className="mb-10 max-w-2xl space-y-3">
             <h2
               className="text-3xl font-bold tracking-tight leading-tight sm:text-4xl"
               style={{ color: 'var(--pg-ink)' }}
@@ -346,38 +326,46 @@ export function PowerGuardLanding() {
               Built from electrical pulse to signed ledger
             </h2>
             <p className="text-base leading-relaxed" style={{ color: 'var(--pg-muted)' }}>
-              Every kilowatt-hour travels through continuous hardware validation before touching a monthly forecast or official reconciliation.
+              Step through how every kilowatt-hour moves from PZEM-004T sensing to anomaly alerts and tariff reconciliation.
             </p>
           </RevealBlock>
 
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
-            {ARCHITECTURE_STEPS.map(({ icon: Icon, verb, title, detail }, idx) => (
-              <RevealBlock
-                key={verb}
-                delay={idx * 0.06}
-                className="border-t pt-6"
-                style={{ borderColor: 'var(--pg-border)' }}
+          <RevealBlock delay={0.05}>
+            <ArchitectureStepperIsland />
+          </RevealBlock>
+        </section>
+
+        {/* Field Deployment Interactive Showcase (SmoothUI ExpandableCards #2) */}
+        <section
+          aria-label="Field hardware and feeder showcase"
+          className="border-t py-14 md:py-20"
+          style={{
+            borderColor: 'var(--pg-border)',
+            backgroundColor: 'var(--pg-surface)',
+          }}
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <RevealBlock className="mb-8 max-w-2xl space-y-2">
+              <h2
+                className="text-2xl font-bold tracking-tight sm:text-3xl"
+                style={{ color: 'var(--pg-ink)' }}
               >
-                <div>
-                  <div className="mb-4 flex items-center gap-2.5" style={{ color: 'var(--pg-accent-ink)' }}>
-                    <Icon size={20} weight="regular" />
-                    <span className="font-mono text-xs font-semibold">
-                      {verb}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-semibold" style={{ color: 'var(--pg-ink)' }}>
-                    {title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed" style={{ color: 'var(--pg-muted)' }}>
-                    {detail}
-                  </p>
-                </div>
-              </RevealBlock>
-            ))}
+                Field hardware to feeder visibility
+              </h2>
+              <p className="text-sm leading-relaxed sm:text-base" style={{ color: 'var(--pg-muted)' }}>
+                Select any deployment stage to inspect edge telemetry specs and operational scope.
+              </p>
+            </RevealBlock>
+            <FieldShowcaseCardsIsland />
           </div>
         </section>
 
-        {/* 6. Two-Column Testimonials (<=3 line quotes, no em-dash, proper typographic quotes) */}
+        {/* Tailark Sections: Stats, Capabilities Strip, and FAQs */}
+        <StatsSection />
+        <CapabilitiesStrip />
+        <FAQsSection />
+
+        {/* 6. Two-Column Testimonials */}
         <section
           id="testimonials"
           className="border-t py-16 md:py-24"
