@@ -13,3 +13,10 @@ export {
 } from './AsyncStates';
 export { DataSourceBadge } from './DataSourceBadge';
 export { StatsCard } from './StatsCard';
+export {
+  TimeRangePill,
+  DAY_WEEK_MONTH_YEAR_OPTIONS,
+  type TimeRangePillProps,
+  type TimeRangeOption,
+  type TimeRangeValue,
+} from './TimeRangePill';

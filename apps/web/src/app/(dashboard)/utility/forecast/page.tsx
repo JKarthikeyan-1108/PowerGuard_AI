@@ -1,124 +1,188 @@
 'use client';
 
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { AreaChartComponent, LineChartComponent } from '@/components/charts/Charts';
-import { TrendingUp, CloudRain, Sun, Cloud, Thermometer, Wind } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { EvilAreaChart } from '@/components/evilcharts/charts/recharts-area-chart';
+import { type ChartConfig } from '@/components/evilcharts/ui/recharts-chart';
+import {
+  ChartCard,
+  KpiCard,
+  PageHeader,
+  StatusBadge,
+  TimeRangePill,
+  type TimeRangeValue,
+} from '@/components/shared';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CloudRain, Sun, Thermometer, TrendingUp, Wind } from 'lucide-react';
+
+interface ForecastDatum extends Record<string, unknown> {
+  label: string;
+  demand: number;
+  upperBound: number;
+  lowerBound: number;
+}
+
+const FORECAST_CONFIG = {
+  upperBound: {
+    label: 'Upper 90% CI (MW)',
+    colors: { light: ['#6366f1'], dark: ['#818cf8'] },
+  },
+  demand: {
+    label: 'Predicted Load (MW)',
+    colors: { light: ['#10b981'], dark: ['#34d399'] },
+  },
+  lowerBound: {
+    label: 'Lower 90% CI (MW)',
+    colors: { light: ['#64748b'], dark: ['#94a3b8'] },
+  },
+} satisfies ChartConfig;
+
+const HORIZON_LABEL: Record<TimeRangeValue, string> = {
+  day: '24-Hour Load Prediction',
+  week: '7-Day Load Prediction',
+  month: '30-Day Load Prediction',
+  year: '12-Month Load Prediction',
+};
 
 export default function DemandForecastPage() {
-  const forecastData = Array.from({ length: 48 }).map((_, i) => {
-    const time = new Date();
-    time.setHours(time.getHours() + i);
-    const label = time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    
-    // Simulate daily curve
-    const hour = time.getHours();
-    const baseDemand = 1000;
-    let multiplier = 1.0;
-    if (hour > 8 && hour < 18) multiplier = 1.5;
-    if (hour > 18 && hour < 22) multiplier = 2.2;
-    if (hour < 6) multiplier = 0.6;
-    
-    // Add noise and trend
-    const noise = Math.random() * 0.1 - 0.05;
-    const predicted = baseDemand * (multiplier + noise);
-    
-    return {
-      time: label,
-      demand: Math.round(predicted),
-      upperBound: Math.round(predicted * 1.1),
-      lowerBound: Math.round(predicted * 0.9),
-    };
-  });
+  const [timeRange, setTimeRange] = useState<TimeRangeValue>('day');
+
+  const forecastData = useMemo<ForecastDatum[]>(() => {
+    const wave = (idx: number, base: number, amp: number) =>
+      base + Math.sin(idx * 0.65) * amp + Math.cos(idx * 0.28) * (amp * 0.35);
+
+    if (timeRange === 'day') {
+      return Array.from({ length: 24 }).map((_, i) => {
+        const multiplier = i > 17 && i < 22 ? 2.15 : i > 8 && i <= 17 ? 1.48 : i < 6 ? 0.68 : 1.05;
+        const predicted = Math.round(1050 * multiplier + wave(i, 0, 70));
+        return {
+          label: `${String(i).padStart(2, '0')}:00`,
+          demand: predicted,
+          upperBound: Math.round(predicted * 1.1),
+          lowerBound: Math.round(predicted * 0.9),
+        };
+      });
+    }
+
+    if (timeRange === 'week') {
+      return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => {
+        const predicted = Math.round(wave(i + 1, 1850, 260));
+        return {
+          label: day,
+          demand: predicted,
+          upperBound: Math.round(predicted * 1.09),
+          lowerBound: Math.round(predicted * 0.91),
+        };
+      });
+    }
+
+    if (timeRange === 'month') {
+      return Array.from({ length: 30 }).map((_, i) => {
+        const predicted = Math.round(wave(i + 2, 1920, 310));
+        return {
+          label: `Day ${i + 1}`,
+          demand: predicted,
+          upperBound: Math.round(predicted * 1.12),
+          lowerBound: Math.round(predicted * 0.88),
+        };
+      });
+    }
+
+    return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map(
+      (month, i) => {
+        const predicted = Math.round(wave(i + 3, 2100, 420));
+        return {
+          label: month,
+          demand: predicted,
+          upperBound: Math.round(predicted * 1.12),
+          lowerBound: Math.round(predicted * 0.88),
+        };
+      }
+    );
+  }, [timeRange]);
+
+  const peakMw = useMemo(
+    () => Math.max(...forecastData.map((d) => d.demand)),
+    [forecastData]
+  );
 
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Demand <span className="text-gradient">Forecast</span></h1>
-          <p className="text-muted-foreground mt-1">LSTM-powered predictive model for 48-hour grid load.</p>
-        </div>
-        <Badge variant="outline" className="px-3 py-1 font-mono text-xs">
-          Model: LSTM_v2.4 (Active)
-        </Badge>
-      </motion.div>
+      <PageHeader
+        title="Demand"
+        accent="Forecast"
+        description="LSTM-powered predictive load horizon across Chennai grid feeders."
+        badges={<StatusBadge status="ACTIVE" label="LSTM_v2.4 Active" pulse />}
+        actions={<TimeRangePill value={timeRange} onChange={setTimeRange} />}
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="md:col-span-3 border-border/50">
-          <CardHeader className="pb-0">
-            <CardTitle>48-Hour Load Prediction</CardTitle>
-            <CardDescription>Predicted demand (MW) across the entire grid jurisdiction.</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4">
-             <AreaChartComponent 
-               data={forecastData}
-               xKey="time"
-               yKey="upperBound"
-               yKey2="lowerBound"
-               height={400}
-               color="hsl(var(--primary))"
-               color2="hsl(var(--primary))"
-             />
-             <div className="flex items-center justify-center gap-4 mt-2">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                   <div className="w-3 h-3 rounded-sm bg-primary/20 border border-primary/50" />
-                   Confidence Interval (90%)
-                </div>
-             </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <ChartCard
+          title={HORIZON_LABEL[timeRange]}
+          subtitle="Predicted demand (MW) with 90% confidence interval"
+          className="lg:col-span-3"
+        >
+          <EvilAreaChart
+            data={forecastData}
+            config={FORECAST_CONFIG}
+            curveType="monotone"
+            className="h-[380px] w-full aspect-auto"
+          >
+            <EvilAreaChart.Grid strokeDasharray="3 3" />
+            <EvilAreaChart.XAxis dataKey="label" />
+            <EvilAreaChart.YAxis />
+            <EvilAreaChart.Tooltip variant="frosted-glass" />
+            <EvilAreaChart.Legend isClickable />
+            <EvilAreaChart.Area dataKey="upperBound" variant="dotted" strokeVariant="dashed" strokeWidth={1.5} />
+            <EvilAreaChart.Area dataKey="demand" variant="gradient" strokeWidth={2.4} isClickable />
+            <EvilAreaChart.Area dataKey="lowerBound" variant="dotted" strokeVariant="dashed" strokeWidth={1.5} />
+          </EvilAreaChart>
+        </ChartCard>
 
         <div className="space-y-6 flex flex-col">
-          <Card className="flex-1 bg-gradient-to-br from-primary/10 to-transparent border-primary/20">
-            <CardHeader className="pb-2">
-               <CardTitle className="text-sm text-muted-foreground">Predicted Peak</CardTitle>
-            </CardHeader>
-            <CardContent>
-               <div className="text-4xl font-bold text-primary">2,315<span className="text-lg font-normal text-muted-foreground"> MW</span></div>
-               <div className="flex items-center gap-2 mt-2">
-                  <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20 gap-1 text-[10px]">
-                     <TrendingUp className="h-3 w-3" /> +12%
-                  </Badge>
-                  <span className="text-xs text-muted-foreground">Tomorrow, 7:00 PM</span>
-               </div>
-            </CardContent>
-          </Card>
+          <KpiCard
+            title="Predicted Peak"
+            value={peakMw}
+            numericValue={peakMw}
+            suffix=" MW"
+            subtitle="Expected 7:00 PM peak window"
+            icon={TrendingUp}
+            tone="primary"
+            trend={{ value: 12, label: `for ${timeRange} horizon` }}
+          />
 
-          <Card className="border-border/50">
-             <CardHeader className="pb-2">
-                <CardTitle className="text-sm text-muted-foreground flex items-center justify-between">
-                   Weather Context
-                   <CloudRain className="h-4 w-4 text-blue-500" />
-                </CardTitle>
-             </CardHeader>
-             <CardContent className="space-y-4">
-                <div className="flex items-center justify-between text-sm">
-                   <div className="flex items-center gap-2">
-                      <Thermometer className="h-4 w-4 text-amber-500" /> Temperature
-                   </div>
-                   <span className="font-medium">32°C (High)</span>
+          <Card className="border-border/60">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm text-muted-foreground flex items-center justify-between">
+                Weather Context
+                <CloudRain className="h-4 w-4 text-blue-500" />
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <Thermometer className="h-4 w-4 text-amber-500" /> Temperature
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                   <div className="flex items-center gap-2">
-                      <Sun className="h-4 w-4 text-yellow-500" /> Humidity
-                   </div>
-                   <span className="font-medium">78%</span>
+                <span className="font-medium">32°C (High)</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <Sun className="h-4 w-4 text-yellow-500" /> Humidity
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                   <div className="flex items-center gap-2">
-                      <Wind className="h-4 w-4 text-slate-400" /> Wind Speed
-                   </div>
-                   <span className="font-medium">12 km/h</span>
+                <span className="font-medium">78%</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <Wind className="h-4 w-4 text-slate-400" /> Wind Speed
                 </div>
-                
-                <div className="pt-4 border-t border-border/50">
-                   <p className="text-xs text-muted-foreground leading-relaxed">
-                      High humidity and temperature tomorrow evening are heavily weighting the peak load prediction due to anticipated HVAC usage.
-                   </p>
-                </div>
-             </CardContent>
+                <span className="font-medium">12 km/h</span>
+              </div>
+
+              <div className="pt-4 border-t border-border/50">
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  High humidity and ambient evening temperature weight peak HVAC load across feeder sectors.
+                </p>
+              </div>
+            </CardContent>
           </Card>
         </div>
       </div>
