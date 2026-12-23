@@ -23,6 +23,10 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { PowerGuardBrand } from '@/components/shared/PowerGuardBrand';
+import {
+  OtpVerification,
+  type OtpVerificationState,
+} from '@/components/auth/OtpVerification';
 
 // ── Zod Schemas ──────────────────────────────────────────
 const emailLoginSchema = z.object({
@@ -53,59 +57,6 @@ function getRoleRoute(role: string): string {
 
 // ── Tab type ─────────────────────────────────────────────
 type AuthTab = 'email' | 'google' | 'phone';
-
-// ── OTP Input Component ──────────────────────────────────
-function OtpInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const inputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
-  const digits = value.split('').concat(Array(6).fill('')).slice(0, 6);
-
-  const handleKey = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !digits[i] && i > 0) {
-      inputRefs.current[i - 1]?.focus();
-    }
-  };
-
-  const handleChange = (i: number, v: string) => {
-    const char = v.replace(/\D/g, '').slice(-1);
-    const next = [...digits];
-    next[i] = char;
-    onChange(next.join(''));
-    if (char && i < 5) {
-      inputRefs.current[i + 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent) => {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    onChange(pasted);
-    const focusIdx = Math.min(pasted.length, 5);
-    inputRefs.current[focusIdx]?.focus();
-    e.preventDefault();
-  };
-
-  return (
-    <div className="flex gap-2 justify-center">
-      {digits.map((d, i) => (
-        <input
-          key={i}
-          ref={(el) => { inputRefs.current[i] = el; }}
-          type="text"
-          inputMode="numeric"
-          maxLength={1}
-          value={d}
-          onChange={(e) => handleChange(i, e.target.value)}
-          onKeyDown={(e) => handleKey(i, e)}
-          onPaste={handlePaste}
-          className={`w-11 h-14 text-center text-xl font-bold rounded-xl border-2 transition-all duration-200 focus:outline-none bg-white ${
-            d
-              ? 'border-[#2F75B5] text-[#0F4C81]'
-              : 'border-gray-200 text-gray-900'
-          } focus:border-[#2F75B5] focus:ring-2 focus:ring-[#2F75B5]/20`}
-        />
-      ))}
-    </div>
-  );
-}
 
 // ── Countdown Hook ────────────────────────────────────────
 function useCountdown(initial: number) {
@@ -144,6 +95,8 @@ export default function LoginPage() {
   const [phoneStep, setPhoneStep] = useState<'phone' | 'otp'>('phone');
   const [confirmedPhone, setConfirmedPhone] = useState('');
   const [otpValue, setOtpValue] = useState('');
+  const [otpStatus, setOtpStatus] = useState<OtpVerificationState>('idle');
+  const [otpErrorMsg, setOtpErrorMsg] = useState<string>('');
 
   const { login, loginWithGoogle, sendPhoneOtp, verifyPhoneOtp } = useAuth();
   const router = useRouter();
@@ -184,6 +137,9 @@ export default function LoginPage() {
       await sendPhoneOtp(data.phone);
       setConfirmedPhone(data.phone);
       setPhoneStep('otp');
+      setOtpValue('');
+      setOtpStatus('idle');
+      setOtpErrorMsg('');
       startResend();
       toast.success('OTP sent to your phone');
     } catch (error: any) {
@@ -193,19 +149,29 @@ export default function LoginPage() {
     }
   };
 
-  const handleVerifyOtp = async () => {
-    if (otpValue.length !== 6) {
+  const handleVerifyOtp = async (codeOverride?: string) => {
+    const code = codeOverride ?? otpValue;
+    if (code.length !== 6) {
+      setOtpStatus('error');
+      setOtpErrorMsg('Please enter all 6 digits of your verification code.');
       toast.error('Please enter the 6-digit OTP');
       return;
     }
     setIsLoading(true);
+    setOtpStatus('checking');
+    setOtpErrorMsg('');
     try {
-      const user = await verifyPhoneOtp(confirmedPhone, otpValue);
+      const user = await verifyPhoneOtp(confirmedPhone, code);
+      setOtpStatus('verified');
       toast.success(`Welcome, ${user.firstName}!`);
-      router.push(callbackUrl || getRoleRoute(user.role));
+      setTimeout(() => {
+        router.push(callbackUrl || getRoleRoute(user.role));
+      }, 400);
     } catch (error: any) {
-      toast.error(error?.response?.data?.error || error?.message || 'Invalid or expired OTP');
-      setOtpValue('');
+      const msg = error?.response?.data?.error || error?.message || 'Wrong verification code. Please check and try again.';
+      setOtpStatus('error');
+      setOtpErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }
@@ -218,6 +184,8 @@ export default function LoginPage() {
       await sendPhoneOtp(confirmedPhone);
       startResend();
       setOtpValue('');
+      setOtpStatus('idle');
+      setOtpErrorMsg('');
       toast.success('New OTP sent');
     } catch (error: any) {
       toast.error(error?.response?.data?.error || error?.message || 'Failed to resend OTP');
@@ -249,22 +217,8 @@ export default function LoginPage() {
         transition={{ duration: 0.4, ease: 'easeOut' }}
         className="w-full"
       >
-        {/* Mobile branding & navigation */}
-        <div className="flex items-center justify-between gap-3 mb-6 lg:hidden">
-          <div className="flex items-center gap-2.5">
-            <PowerGuardBrand size="sm" animated />
-            <span className="text-lg font-bold tracking-[0.14em] uppercase text-[#0B1A2D]">
-              POWER<span className="text-[#2F75B5]">GUARD</span>
-            </span>
-          </div>
-          <nav className="flex items-center gap-3 text-xs font-medium text-gray-500">
-            <Link href="/register" className="hover:text-[#0F4C81]">Register</Link>
-            <Link href="/privacy" className="hover:text-[#0F4C81]">Privacy</Link>
-          </nav>
-        </div>
-
-        {/* Animated PowerGuard Splash Emblem */}
-        <div className="flex flex-col items-center mb-5">
+        {/* Animated PowerGuard Splash Emblem (Desktop; mobile uses WaveAuthHeader) */}
+        <div className="hidden lg:flex flex-col items-center mb-5">
           <div
             className="flex flex-col items-center justify-center rounded-2xl px-7 py-4 shadow-xl shadow-[#081526]/25 border border-[#1E3A5F]/40"
             style={{ background: 'linear-gradient(180deg, #081526 0%, #1D2D42 100%)' }}
@@ -500,17 +454,32 @@ export default function LoginPage() {
                         <label className="block text-sm font-medium text-gray-700 mb-3 text-center">
                           Enter the 6-digit code
                         </label>
-                        <OtpInput value={otpValue} onChange={setOtpValue} />
+                        <OtpVerification
+                          value={otpValue}
+                          onChange={(nextVal) => {
+                            setOtpValue(nextVal);
+                            if (otpStatus === 'error') {
+                              setOtpStatus('idle');
+                              setOtpErrorMsg('');
+                            }
+                          }}
+                          state={otpStatus}
+                          errorMessage={otpErrorMsg}
+                          onComplete={(code) => handleVerifyOtp(code)}
+                          disabled={isLoading}
+                        />
                       </div>
 
                       <button
                         type="button"
-                        onClick={handleVerifyOtp}
-                        disabled={isLoading || otpValue.length !== 6}
+                        onClick={() => handleVerifyOtp()}
+                        disabled={isLoading || otpValue.length !== 6 || otpStatus === 'verified'}
                         className="w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F4C81] to-[#2F75B5] text-white font-semibold text-[15px] shadow-lg shadow-[#0F4C81]/25 hover:shadow-xl active:scale-[0.98] transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed"
                       >
-                        {isLoading ? (
-                          <><Loader2 className="h-4 w-4 animate-spin" /> Verifying...</>
+                        {otpStatus === 'checking' || isLoading ? (
+                          <><Loader2 className="h-4 w-4 animate-spin" /> Checking Code...</>
+                        ) : otpStatus === 'verified' ? (
+                          <><CheckCircle2 className="h-4 w-4" /> Verified</>
                         ) : (
                           <><Shield className="h-4 w-4" /> Verify OTP</>
                         )}
@@ -520,7 +489,7 @@ export default function LoginPage() {
                       <div className="flex items-center justify-between text-sm">
                         <button
                           type="button"
-                          onClick={() => { setPhoneStep('phone'); setOtpValue(''); }}
+                          onClick={() => { setPhoneStep('phone'); setOtpValue(''); setOtpStatus('idle'); setOtpErrorMsg(''); }}
                           className="text-gray-500 hover:text-gray-700 transition-colors"
                         >
                           ← Change number

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,8 @@ interface Message {
 
 export function CopilotWidget() {
   const { user } = useAuth();
+  const pathname = usePathname();
+  const isConsumerMobileBar = pathname?.startsWith('/consumer');
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -93,7 +96,12 @@ export function CopilotWidget() {
   if (!user) return null; // Don't show copilot if not logged in
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div
+      className={cn(
+        'fixed right-4 md:right-6 z-50 flex flex-col items-end',
+        isConsumerMobileBar ? 'bottom-20 md:bottom-6' : 'bottom-6'
+      )}
+    >
       <AnimatePresence>
         {isOpen && (
           <motion.div

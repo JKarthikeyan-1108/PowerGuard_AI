@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Activity, Shield, Receipt } from 'lucide-react';
 import { PowerGuardBrand } from '@/components/shared/PowerGuardBrand';
+import { WaveAuthHeader } from '@/components/auth/WaveAuthHeader';
 
 const features = [
   {
@@ -127,8 +128,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </div>
 
       {/* Right — Content area (always light mode) */}
-      <div className="auth-light flex w-full lg:w-[50%] xl:w-[52%] items-center justify-center p-6 sm:p-10 lg:p-12 bg-white min-h-screen lg:min-h-0">
-        <div className="w-full max-w-[440px]">{children}</div>
+      <div className="auth-light flex w-full lg:w-[50%] xl:w-[52%] flex-col items-center lg:justify-center bg-white min-h-screen lg:min-h-0">
+        <WaveAuthHeader />
+        <div className="flex w-full flex-1 items-center justify-center p-6 sm:p-10 lg:p-12 lg:flex-initial">
+          <div className="w-full max-w-[440px]">{children}</div>
+        </div>
       </div>
     </div>
   );
