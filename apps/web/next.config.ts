@@ -36,9 +36,6 @@ const nextConfig: NextConfig = {
 
   // Standalone output for Docker container deployments, automatically disabled on Vercel
   output: process.env.VERCEL ? undefined : 'standalone',
-
-  // Disable server-side rendering for leaflet
-  serverExternalPackages: ['leaflet'],
 };
 
 export default nextConfig;

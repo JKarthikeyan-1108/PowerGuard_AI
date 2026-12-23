@@ -1,87 +1,211 @@
 'use client';
 
-import React from 'react';
-import dynamic from 'next/dynamic';
-import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import React, { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import RiskMap, {
+  mergeHeatmapAndMeters,
+  type RawHeatmapEntry,
+  type RawMeterEntry,
+  type RiskMeterPoint,
+  type RiskTier,
+} from '@/components/charts/RiskMap';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MapPin, ShieldAlert, Zap, AlertTriangle, Layers } from 'lucide-react';
+import {
+  EmptyState,
+  ErrorState,
+  KpiCard,
+  LoadingState,
+  PageHeader,
+  StatusBadge,
+} from '@/components/shared';
+import api from '@/lib/api';
+import { Layers, MapPin, ShieldAlert, Zap } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-// Dynamically import the map component with SSR disabled
-const RiskMap = dynamic(() => import('@/components/charts/RiskMap'), {
-  ssr: false,
-  loading: () => (
-    <div className="h-full w-full bg-muted/20 animate-pulse rounded-lg flex items-center justify-center text-muted-foreground">
-      Loading interactive map...
-    </div>
-  ),
-});
+type RiskFilter = 'ALL' | RiskTier;
 
 export default function UtilityHeatmapPage() {
+  const [showLegend, setShowLegend] = useState(true);
+  const [riskFilter, setRiskFilter] = useState<RiskFilter>('ALL');
+  const [selectedPoint, setSelectedPoint] = useState<RiskMeterPoint | null>(null);
+
+  const {
+    data: points = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery<RiskMeterPoint[]>({
+    queryKey: ['utility-risk-map'],
+    queryFn: async () => {
+      const [heatRes, metersRes] = await Promise.all([
+        api.get<{ success: boolean; data: RawHeatmapEntry[] }>('/analytics/theft-heatmap'),
+        api.get<{ success: boolean; data: RawMeterEntry[] }>('/meters?limit=100'),
+      ]);
+      return mergeHeatmapAndMeters(heatRes.data?.data || [], metersRes.data?.data || []);
+    },
+    refetchInterval: 30000,
+    retry: 1,
+  });
+
+  const filteredPoints = useMemo(
+    () =>
+      riskFilter === 'ALL'
+        ? points
+        : points.filter((p) => p.riskTier === riskFilter),
+    [points, riskFilter]
+  );
+
+  const criticalCount = useMemo(
+    () => points.filter((p) => p.riskTier === 'CRITICAL').length,
+    [points]
+  );
+
+  const hotspots = useMemo(
+    () => [...filteredPoints].sort((a, b) => b.riskScore - a.riskScore).slice(0, 8),
+    [filteredPoints]
+  );
+
   return (
-    <div className="space-y-6 flex flex-col h-[calc(100vh-8rem)]">
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Risk <span className="text-gradient">Heatmap</span></h1>
-          <p className="text-muted-foreground mt-1">Geospatial analysis of electricity theft and grid overloads.</p>
-        </div>
-        <div className="flex gap-2">
-           <Button variant="outline" className="gap-2">
-              <Layers className="h-4 w-4" /> Map Layers
-           </Button>
-        </div>
-      </motion.div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Risk"
+        accent="Heatmap"
+        description="Geospatial theft and overload distribution across Chennai meter locations."
+        actions={
+          <>
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-muted/30 p-1">
+              {(['ALL', 'CRITICAL', 'HIGH', 'MODERATE', 'NORMAL'] as const).map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => setRiskFilter(tier)}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                    riskFilter === tier
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {tier}
+                </button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => setShowLegend((v) => !v)}
+            >
+              <Layers className="h-4 w-4" />
+              {showLegend ? 'Hide Legend' : 'Map Layers'}
+            </Button>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 flex-1 min-h-[500px]">
-        {/* Sidebar / Stats */}
-        <div className="md:col-span-1 space-y-4 flex flex-col overflow-y-auto pr-2">
-           <Card className="border-border/50 shrink-0">
-              <CardHeader className="pb-2">
-                 <CardTitle className="text-sm">Critical Zones</CardTitle>
-              </CardHeader>
-              <CardContent>
-                 <div className="text-3xl font-bold text-destructive">4</div>
-                 <p className="text-xs text-muted-foreground mt-1">Areas requiring immediate attention.</p>
-              </CardContent>
-           </Card>
+      {isError ? (
+        <ErrorState
+          compact
+          title="Unable to fetch meter locations from API"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      ) : null}
 
-           <Card className="border-border/50 flex-1">
-              <CardHeader>
-                 <CardTitle className="text-sm">Active Hotspots</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 p-0">
-                 <div className="divide-y divide-border/50">
-                    {[
-                       { name: 'Industrial Park Alpha', type: 'Theft Risk', score: '92%', status: 'CRITICAL', icon: ShieldAlert, color: 'text-destructive' },
-                       { name: 'Downtown Core Sub', type: 'Overload Risk', score: '88%', status: 'HIGH', icon: Zap, color: 'text-amber-500' },
-                       { name: 'Eastside Res Sub', type: 'Theft Risk', score: '85%', status: 'HIGH', icon: ShieldAlert, color: 'text-amber-500' },
-                       { name: 'Northside Commercial', type: 'Overload Risk', score: '75%', status: 'MEDIUM', icon: Zap, color: 'text-blue-500' },
-                    ].map((spot, i) => (
-                       <div key={i} className="p-4 hover:bg-muted/30 transition-colors cursor-pointer">
-                          <div className="flex items-center justify-between mb-1">
-                             <h4 className="font-semibold text-sm truncate pr-2">{spot.name}</h4>
-                             <Badge variant="outline" className={`text-[10px] ${
-                                spot.status === 'CRITICAL' ? 'bg-destructive/10 text-destructive border-destructive/20' : 
-                                spot.status === 'HIGH' ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' : 
-                                'bg-blue-500/10 text-blue-500 border-blue-500/20'
-                             }`}>{spot.score}</Badge>
-                          </div>
-                          <div className="flex items-center text-xs text-muted-foreground gap-1.5 mt-2">
-                             <spot.icon className={`h-3.5 w-3.5 ${spot.color}`} />
-                             {spot.type}
-                          </div>
-                       </div>
-                    ))}
-                 </div>
-              </CardContent>
-           </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="lg:col-span-1 space-y-4">
+          <KpiCard
+            title="Critical Zones"
+            value={criticalCount}
+            numericValue={criticalCount}
+            subtitle="Meters flagged at ≥85% risk score"
+            icon={ShieldAlert}
+            iconBg="bg-red-500/10"
+            iconColor="text-red-500"
+            tone="danger"
+            loading={isLoading}
+          />
+
+          <Card className="border-border/60">
+            <CardHeader className="pb-3 border-b border-border/50">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm font-semibold">Active Hotspots</CardTitle>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {filteredPoints.length} meters
+                </span>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0 max-h-[380px] overflow-y-auto scrollbar-thin">
+              {isLoading ? (
+                <LoadingState variant="table" count={4} label="Loading meter hotspots" />
+              ) : hotspots.length === 0 ? (
+                <div className="p-4">
+                  <EmptyState
+                    compact
+                    icon={MapPin}
+                    title="No hotspots to display"
+                    description="Adjust your risk filter or connect meters with GPS coordinates."
+                  />
+                </div>
+              ) : (
+                <div className="divide-y divide-border/50">
+                  {hotspots.map((spot) => {
+                    const isSelected = selectedPoint?.id === spot.id;
+                    return (
+                      <button
+                        key={spot.id}
+                        type="button"
+                        onClick={() => setSelectedPoint(spot)}
+                        className={cn(
+                          'w-full text-left p-4 hover:bg-muted/40 transition-colors cursor-pointer',
+                          isSelected && 'bg-primary/5'
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <h4 className="font-mono font-semibold text-xs truncate">
+                            {spot.serialNumber}
+                          </h4>
+                          <StatusBadge
+                            status={spot.riskTier}
+                            label={`${Math.round(spot.riskScore * 100)}%`}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">{spot.area}</p>
+                        <div className="flex items-center text-[11px] text-muted-foreground gap-1.5 mt-1.5">
+                          {spot.type === 'THEFT_SUSPICION' ? (
+                            <ShieldAlert className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                          ) : (
+                            <Zap className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                          )}
+                          <span>
+                            {spot.type === 'THEFT_SUSPICION'
+                              ? 'Theft Risk'
+                              : spot.type === 'OVERLOAD_RISK'
+                                ? 'Overload Risk'
+                                : 'Normal Load'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Map Container */}
-        <div className="md:col-span-3 h-full min-h-[400px]">
-          <Card className="h-full border-border/50 overflow-hidden relative">
-             <RiskMap />
+        <div className="lg:col-span-3 min-h-[460px] lg:min-h-[560px]">
+          <Card className="h-full border-border/60 overflow-hidden p-0">
+            <RiskMap
+              points={filteredPoints}
+              selectedPoint={selectedPoint}
+              onSelectPoint={setSelectedPoint}
+              showLegend={showLegend}
+              isLoading={isLoading}
+            />
           </Card>
         </div>
       </div>
