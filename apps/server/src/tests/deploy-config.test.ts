@@ -16,7 +16,12 @@ describe('Deployment config & Socket.IO auth hardening', () => {
     process.env = originalEnv;
   });
 
-  it('prefers PORT over SERVER_PORT when loading config', () => {
+  it('defaults port to 3000 when PORT and SERVER_PORT are unset and prefers PORT over SERVER_PORT', () => {
+    const { resolveServerPort } = require('../config');
+    expect(resolveServerPort({})).toBe(3000);
+    expect(resolveServerPort({ NODE_ENV: 'production', SERVER_PORT: '4000' })).toBe(3000);
+    expect(resolveServerPort({ PORT: '10000', SERVER_PORT: '4000' })).toBe(10000);
+
     process.env.PORT = '10000';
     process.env.SERVER_PORT = '4000';
     jest.isolateModules(() => {
@@ -69,7 +74,11 @@ describe('Deployment config & Socket.IO auth hardening', () => {
     expect(decoded.scope).toBe('socket');
   });
 
-  it('exposes public /api/health', async () => {
+  it('exposes public /health and /api/health', async () => {
+    const rootRes = await request(app).get('/health');
+    expect(rootRes.status).toBe(200);
+    expect(rootRes.body.status).toBe('ok');
+
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');

@@ -8,14 +8,29 @@ import path from 'path';
 dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });                    // repo root fallback
 dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });         // apps/server/.env (highest priority)
 
-export function parseCorsOrigins(rawOrigin?: string): string | string[] {
-  const parts = (rawOrigin || 'http://localhost:3000')
+export function resolveServerPort(env: NodeJS.ProcessEnv = process.env): number {
+  const prod = (env.NODE_ENV || 'development') === 'production';
+  if (prod) {
+    return Number(env.PORT) || 3000;
+  }
+  return Number(env.PORT) || Number(env.SERVER_PORT) || 3000;
+}
+
+export function parseCorsOrigins(rawOrigin?: string, prod = isProduction): string | string[] {
+  const configuredRaw =
+    rawOrigin ||
+    (prod ? process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_APP_URL || '' : 'http://localhost:3000');
+
+  const parts = configuredRaw
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  if (parts.length <= 1) {
-    return parts[0] || 'http://localhost:3000';
+  if (parts.length === 0) {
+    return prod ? [] : 'http://localhost:3000';
+  }
+  if (parts.length === 1) {
+    return parts[0];
   }
   return parts;
 }
@@ -61,7 +76,7 @@ export function resolveRequiredSecret(
 
 const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
-  port: parseInt(process.env.PORT || process.env.SERVER_PORT || '4000', 10),
+  port: resolveServerPort(process.env),
   
   database: {
     url: process.env.DATABASE_URL || '',
@@ -99,7 +114,7 @@ const config = {
   },
 
   ai: {
-    serviceUrl: process.env.AI_SERVICE_URL || 'http://localhost:8000',
+    serviceUrl: (process.env.AI_SERVICE_URL || (isProduction ? '' : 'http://localhost:8000')).replace(/\/+$/, ''),
   },
 
   mqtt: {

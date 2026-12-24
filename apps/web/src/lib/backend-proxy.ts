@@ -7,7 +7,9 @@ export function getExpressBackendUrl(): string | null {
   const configured = (
     process.env.BACKEND_URL ||
     process.env.NEXT_PUBLIC_SERVER_URL ||
-    (process.env.NODE_ENV === 'development' ? 'http://localhost:4000' : '')
+    (process.env.NODE_ENV === 'development'
+      ? process.env.LOCAL_BACKEND_URL || 'http://localhost:4000'
+      : '')
   ).trim();
 
   if (!configured) return null;

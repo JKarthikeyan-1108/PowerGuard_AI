@@ -36,7 +36,7 @@ import ingestRoutes from './modules/integration/ingest.routes';
 
 const app = express();
 
-// Render terminates TLS behind a reverse proxy; trust the first hop for req.ip and Secure cookies
+// Reverse proxy (Railway) terminates TLS; trust the first hop for req.ip and Secure cookies
 app.set('trust proxy', 1);
 
 // ── Security ─────────────────────────────────────
@@ -87,9 +87,15 @@ app.use((req, _res, next) => {
 });
 
 // ── Health Check ─────────────────────────────────
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), service: 'powerguard-server' });
-});
+const healthHandler = (_req: express.Request, res: express.Response) => {
+  res.status(200).json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    service: 'powerguard-server',
+  });
+};
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
 
 // ── API Routes ───────────────────────────────────
 setupSwagger(app);

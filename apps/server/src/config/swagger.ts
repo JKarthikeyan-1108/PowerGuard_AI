@@ -13,8 +13,12 @@ const options: swaggerJSDoc.Options = {
     },
     servers: [
       {
-        url: `http://localhost:${config.port}/api`,
-        description: 'Development server',
+        url: process.env.PUBLIC_SERVER_URL
+          ? `${process.env.PUBLIC_SERVER_URL.replace(/\/+$/, '')}/api`
+          : config.nodeEnv === 'production'
+            ? '/api'
+            : `http://localhost:${config.port}/api`,
+        description: config.nodeEnv === 'production' ? 'Production API' : 'Development server',
       },
     ],
     components: {

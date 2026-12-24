@@ -25,12 +25,13 @@ if (config.features.enableLegacyScheduler) {
   logger.info('Legacy scheduler disabled (set ENABLE_LEGACY_SCHEDULER=true to enable)');
 }
 
-// Start server
-server.listen(config.port, () => {
-  logger.info(`⚡ PowerGuard Server running on port ${config.port}`);
+// Start server (bind 0.0.0.0 for Railway and container runtimes)
+server.listen(config.port, '0.0.0.0', () => {
+  const displayHost = config.nodeEnv === 'production' ? '0.0.0.0' : 'localhost';
+  logger.info(`⚡ PowerGuard Server running on 0.0.0.0:${config.port}`);
   logger.info(`📡 Environment: ${config.nodeEnv}`);
-  logger.info(`🔗 API: http://localhost:${config.port}/api`);
-  logger.info(`❤️  Health: http://localhost:${config.port}/api/health`);
+  logger.info(`🔗 API: http://${displayHost}:${config.port}/api`);
+  logger.info(`❤️  Health: http://${displayHost}:${config.port}/health`);
 });
 
 // Graceful shutdown

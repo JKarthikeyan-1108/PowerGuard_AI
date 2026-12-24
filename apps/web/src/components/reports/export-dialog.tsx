@@ -28,10 +28,11 @@ export function ExportDialog({ reportType }: ExportDialogProps) {
   const handleExport = async (format: 'pdf' | 'excel' | 'csv') => {
     setLoading(format);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api'}/reports/download?type=${reportType}&format=${format}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+      const apiBase = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '');
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const response = await fetch(`${apiBase}/reports/download?type=${reportType}&format=${format}`, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
       
       if (!response.ok) throw new Error('Export failed');
@@ -61,9 +62,15 @@ export function ExportDialog({ reportType }: ExportDialogProps) {
         window.print();
         toast.success('Print dialog opened');
       } else if (action === 'schedule') {
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api'}/reports/schedule`, {
+        const apiBase = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '');
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        await fetch(`${apiBase}/reports/schedule`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({ frequency: 'MONTHLY' })
         });
         toast.success('Successfully subscribed to monthly scheduled reports');

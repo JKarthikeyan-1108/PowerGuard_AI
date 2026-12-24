@@ -2,12 +2,20 @@ import axios from 'axios';
 import config from '../config';
 import logger from '../config/logger';
 
-const AI_URL = process.env.AI_ENGINE_URL || `${config.ai.serviceUrl}/api/ai`;
+function resolveAiBaseUrl(): string | null {
+  const explicit = (process.env.AI_ENGINE_URL || '').trim();
+  if (explicit) return explicit.replace(/\/+$/, '');
+  const configured = (config.ai.serviceUrl || '').trim();
+  if (!configured) return null;
+  return `${configured.replace(/\/+$/, '')}/api/ai`;
+}
 
 export class AIService {
   async predictTheft(meterId: string, voltage: number, current: number, powerFactor: number, frequency: number, value: number) {
+    const aiUrl = resolveAiBaseUrl();
+    if (!aiUrl) return null;
     try {
-      const response = await axios.post(`${AI_URL}/theft`, {
+      const response = await axios.post(`${aiUrl}/theft`, {
         meter_id: meterId,
         voltage,
         current,
@@ -33,8 +41,10 @@ export class AIService {
     previous_cycle_kwh?: number | null;
     threshold_units?: number;
   }) {
+    const aiUrl = resolveAiBaseUrl();
+    if (!aiUrl) return null;
     try {
-      const response = await axios.post(`${AI_URL}/predict-cycle`, payload, { timeout: 5000 });
+      const response = await axios.post(`${aiUrl}/predict-cycle`, payload, { timeout: 5000 });
       return response.data;
     } catch (error: any) {
       logger.warn(`AI Engine Cycle Predict unavailable (${error.message}); using deterministic fallback`);
@@ -43,8 +53,10 @@ export class AIService {
   }
 
   async predictBill(consumerId: string, historicalUsage: number[], tariffRate: number, avgTemp: number) {
+    const aiUrl = resolveAiBaseUrl();
+    if (!aiUrl) return null;
     try {
-      const response = await axios.post(`${AI_URL}/bill`, {
+      const response = await axios.post(`${aiUrl}/bill`, {
         consumer_id: consumerId,
         historical_usage: historicalUsage,
         tariff_rate: tariffRate,
@@ -58,8 +70,10 @@ export class AIService {
   }
 
   async forecastDemand(areaId: string, historicalDemand: number[]) {
+    const aiUrl = resolveAiBaseUrl();
+    if (!aiUrl) return null;
     try {
-      const response = await axios.post(`${AI_URL}/forecast`, {
+      const response = await axios.post(`${aiUrl}/forecast`, {
         area_id: areaId,
         historical_demand: historicalDemand
       }, { timeout: 5000 });
@@ -71,8 +85,10 @@ export class AIService {
   }
 
   async getConsumerCluster(consumerId: string, avgDailyUsage: number, peakRatio: number, nightRatio: number) {
+    const aiUrl = resolveAiBaseUrl();
+    if (!aiUrl) return null;
     try {
-      const response = await axios.post(`${AI_URL}/cluster`, {
+      const response = await axios.post(`${aiUrl}/cluster`, {
         consumer_id: consumerId,
         avg_daily_usage: avgDailyUsage,
         peak_ratio: peakRatio,
@@ -86,9 +102,11 @@ export class AIService {
   }
 
   async getRecommendations(consumerId: string, avgDailyUsage: number, peakRatio: number, nightRatio: number) {
+    const aiUrl = resolveAiBaseUrl();
+    if (!aiUrl) return null;
     try {
       const response = await axios.get(
-        `${AI_URL}/recommendations/${encodeURIComponent(consumerId)}`,
+        `${aiUrl}/recommendations/${encodeURIComponent(consumerId)}`,
         {
           params: {
             avg_daily_usage: avgDailyUsage,

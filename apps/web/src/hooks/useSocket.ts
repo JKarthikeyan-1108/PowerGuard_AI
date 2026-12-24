@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:4000';
+const SOCKET_URL =
+  process.env.NEXT_PUBLIC_WS_URL ||
+  (process.env.NODE_ENV === 'development'
+    ? process.env.NEXT_PUBLIC_LOCAL_BACKEND_URL || 'http://localhost:4000'
+    : '');
 
 export function useSocket(namespace = '') {
   const [isConnected, setIsConnected] = useState(false);
@@ -12,6 +16,9 @@ export function useSocket(namespace = '') {
     let socket: Socket | null = null;
 
     const init = async () => {
+      if (!SOCKET_URL) {
+        return;
+      }
       let token = localStorage.getItem('accessToken');
       if (!token) {
         try {

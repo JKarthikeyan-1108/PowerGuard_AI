@@ -33,9 +33,15 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
     sanitized = _sanitize_for_json(exc.errors())
     return JSONResponse(status_code=422, content={"detail": jsonable_encoder(sanitized)})
 
+def _resolve_cors_origins() -> list[str]:
+    raw = os.getenv("CORS_ORIGINS") or os.getenv("CORS_ORIGIN") or ""
+    origins = [o.strip() for o in raw.split(",") if o.strip()]
+    return origins or ["*"]
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_resolve_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

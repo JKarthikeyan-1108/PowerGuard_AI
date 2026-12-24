@@ -42,7 +42,7 @@ jobs:
       - run: npx prisma generate
       - run: npm run type-check
       - run: npm run lint
-      - run: npx jest src/tests/meter-cycle.test.ts src/tests/billing-routes.test.ts src/tests/tariff-engine.test.ts src/tests/supabase-server.test.ts src/tests/routes-health.test.ts src/tests/reading-processor.test.ts src/tests/analytics-rbac.test.ts src/tests/mqtt.test.ts src/tests/mobile-auth.test.ts src/tests/push-fcm.test.ts
+      - run: npx jest src/tests/meter-cycle.test.ts src/tests/billing-routes.test.ts src/tests/tariff-engine.test.ts src/tests/supabase-server.test.ts src/tests/routes-health.test.ts src/tests/reading-processor.test.ts src/tests/analytics-rbac.test.ts src/tests/mqtt.test.ts src/tests/mobile-auth.test.ts src/tests/push-fcm.test.ts src/tests/deploy-config.test.ts
 
   ai:
     name: AI Service (FastAPI & Pytest)

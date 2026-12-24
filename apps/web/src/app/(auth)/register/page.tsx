@@ -145,7 +145,7 @@ export default function RegisterPage() {
   const onSubmit = async (data: RegisterForm) => {
     setIsLoading(true);
     try {
-      const user = await registerUser({
+      await registerUser({
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,

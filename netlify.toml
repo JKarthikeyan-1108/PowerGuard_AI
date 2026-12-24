@@ -1,0 +1,16 @@
+# ============================================
+# PowerGuard AI — Next.js Frontend (Netlify)
+# ============================================
+# Configured by netlify.toml at repository root (base = "apps/web").
+# Do NOT commit .env.local to Git!
+
+[build]
+  base = "apps/web"
+  command = "npm ci && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

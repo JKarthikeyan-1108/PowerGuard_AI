@@ -5,11 +5,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# We expect a MySQL database URL e.g. mysql+pymysql://user:pass@host/db
+# Expect a PostgreSQL / SQLAlchemy connection string from DATABASE_URL (no hardcoded credentials)
 DATABASE_URL = os.getenv("DATABASE_URL")
-if DATABASE_URL and DATABASE_URL.startswith("mysql://"):
-    # Convert prisma mysql:// to sqlalchemy mysql+pymysql://
-    DATABASE_URL = DATABASE_URL.replace("mysql://", "mysql+pymysql://")
+if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True) if DATABASE_URL else None
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

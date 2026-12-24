@@ -19,8 +19,12 @@ async function fetchSocketToken(): Promise<string | null> {
 export const connectSocket = (namespace: string = '/'): Socket => {
   if (sockets[namespace]?.connected) return sockets[namespace];
 
-  const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:4000';
-  const url = `${wsUrl}${namespace === '/' ? '' : namespace}`;
+  const wsUrl =
+    process.env.NEXT_PUBLIC_WS_URL ||
+    (process.env.NODE_ENV === 'development'
+      ? process.env.NEXT_PUBLIC_LOCAL_BACKEND_URL || 'http://localhost:4000'
+      : '');
+  const url = `${wsUrl || (typeof window !== 'undefined' ? window.location.origin : '')}${namespace === '/' ? '' : namespace}`;
 
   const socket = io(url, {
     autoConnect: false,
@@ -30,14 +34,16 @@ export const connectSocket = (namespace: string = '/'): Socket => {
     reconnectionDelay: 3000,
   });
 
-  // Fetch short-lived JWT same-origin via Vercel /api rewrite so cross-domain Render sockets authenticate
-  void fetchSocketToken().then((token) => {
-    if (!token) return;
-    socket.auth = { token };
-    if (!socket.connected) {
-      socket.connect();
-    }
-  });
+  if (wsUrl) {
+    // Fetch short-lived JWT same-origin via /api rewrite so cross-domain Railway sockets authenticate
+    void fetchSocketToken().then((token) => {
+      if (!token) return;
+      socket.auth = { token };
+      if (!socket.connected) {
+        socket.connect();
+      }
+    });
+  }
 
   socket.on('connect', () => {
     console.log(`⚡ Socket connected to ${namespace}`);
