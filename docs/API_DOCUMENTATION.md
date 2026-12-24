@@ -2,10 +2,10 @@
 
 ## 1. Overview & Base URLs
 
-PowerGuard AI provides unified serverless REST endpoints deployed on Vercel and accessible across web dashboards, mobile applications, and ESP32 hardware meters.
+PowerGuard AI provides unified serverless and Express REST endpoints accessible across web dashboards, mobile applications, and ESP32 hardware meters.
 
 - **Local Base URL**: `http://localhost:3000`
-- **Vercel Production URL**: `https://<your-project>.vercel.app`
+- **Production URL**: `https://<your-powerguard-app>.netlify.app`
 - **Content-Type**: `application/json`
 
 ---
@@ -19,7 +19,7 @@ Receives, validates, and stores electrical readings transmitted by ESP32 microco
 #### Headers
 ```http
 Content-Type: application/json
-x-api-key: powerguard-iot-secret-2026
+x-api-key: <your-iot-device-api-key>
 ```
 
 #### Request Payload

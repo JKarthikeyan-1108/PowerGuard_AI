@@ -1,3 +1,5 @@
+# DEPRECATED / LEGACY — Active backend deployment now targets Railway via apps/server/railway.toml.
+# Kept only for historical reference; do NOT deploy new production services from this file.
 services:
   - type: web
     name: powerguard-server

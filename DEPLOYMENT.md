@@ -1,6 +1,9 @@
-# PowerGuard AI — Deployment Guide
+# PowerGuard AI — Legacy Deployment Reference (Deprecated)
 
-This document provides complete instructions for deploying the **PowerGuard AI** platform to production.
+> [!WARNING]
+> **DEPRECATED / LEGACY**: This document describes earlier Vercel / Render prototypes. For active production deployments across **Netlify + Railway + Hugging Face Spaces + Supabase (`egvgaohplvjrldfkhlkq`)**, see [`DEPLOYMENT_GUIDE.md`](./DEPLOYMENT_GUIDE.md).
+
+This document provides historical reference instructions for earlier PowerGuard AI deployment targets.
 
 ---
 
@@ -44,7 +47,7 @@ PowerGuard AI's web tier (`apps/web`) is ready for 1-click deployment on Vercel.
    | `NEXT_PUBLIC_APP_NAME` | `PowerGuard AI` | Display name of the application |
    | `NEXT_PUBLIC_APP_URL` | `https://your-app.vercel.app` | Production URL on Vercel |
    | `NEXT_PUBLIC_API_URL` | `/api` | Base path for API requests |
-   | `NEXT_PUBLIC_FIREBASE_API_KEY` | `AIzaSy...` | Firebase Web API Key |
+   | `NEXT_PUBLIC_FIREBASE_API_KEY` | `<your-firebase-web-api-key>` | Firebase Web API Key |
    | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | `powerguard-ai.firebaseapp.com` | Firebase Auth Domain |
    | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | `powerguard-ai` | Firebase Project ID |
    | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | `powerguard-ai.appspot.com` | Firebase Storage Bucket |
@@ -57,7 +60,7 @@ PowerGuard AI's web tier (`apps/web`) is ready for 1-click deployment on Vercel.
    | `FIREBASE_PROJECT_ID` | `powerguard-ai` | Firebase Project ID |
    | `FIREBASE_CLIENT_EMAIL` | `firebase-adminsdk-xxx@...` | Service Account Email |
    | `FIREBASE_PRIVATE_KEY` | `"-----BEGIN PRIVATE KEY-----\n..."` | Service Account Private Key (keep quotes and `\n`) |
-   | `IOT_DEVICE_API_KEY` | `powerguard-iot-secret-2026` | API key required by ESP32 / Simulator to ingest telemetry |
+   | `IOT_DEVICE_API_KEY` | `<your-iot-device-api-key>` | API key required by ESP32 / Simulator to ingest telemetry |
    | `AI_SERVICE_URL` | `https://your-ai-service.railway.app` | *(Optional)* URL of external Python AI service |
    | `BACKEND_URL` | `https://api.yourdomain.com` | *(Optional)* If proxying to external Express server |
 
@@ -108,7 +111,7 @@ Once deployed to Vercel (e.g. `https://powerguard.vercel.app`):
    ```bash
    curl -X POST https://your-app.vercel.app/api/ingest \
      -H "Content-Type: application/json" \
-     -H "x-api-key: powerguard-iot-secret-2026" \
+     -H "x-api-key: <your-iot-device-api-key>" \
      -d '{
        "meterId": "MTR-TEST-001",
        "voltage": 230.5,

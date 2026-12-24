@@ -1,6 +1,9 @@
-# PowerGuard AI — Vercel Deployment & Production Guide
+# PowerGuard AI — Legacy Vercel Deployment Guide (Deprecated)
 
-This guide walks you through deploying the complete **PowerGuard AI** full-stack prototype to Vercel from GitHub.
+> [!WARNING]
+> **DEPRECATED / LEGACY**: Vercel and Render are no longer active deployment targets. See [`DEPLOYMENT_GUIDE.md`](../DEPLOYMENT_GUIDE.md) for the current **Netlify + Railway + Hugging Face Spaces + Supabase** deployment workflow.
+
+This guide walks you through deploying an earlier PowerGuard AI prototype to Vercel from GitHub.
 
 ---
 
@@ -77,7 +80,7 @@ Under **Environment Variables** in the Vercel project configuration, add the fol
 | `FIREBASE_PROJECT_ID` | `powerguard-ai` |
 | `FIREBASE_CLIENT_EMAIL` | `firebase-adminsdk-xxxxx@powerguard-ai.iam.gserviceaccount.com` |
 | `FIREBASE_PRIVATE_KEY` | `"-----BEGIN PRIVATE KEY-----\nMIIEvgIB...-----END PRIVATE KEY-----\n"` |
-| `IOT_DEVICE_API_KEY` | `powerguard-iot-secret-2026` |
+| `IOT_DEVICE_API_KEY` | `<your-iot-device-api-key>` |
 
 > **IMPORTANT TIP ON FIREBASE PRIVATE KEY**:  
 > In Vercel, paste the `FIREBASE_PRIVATE_KEY` including the quotes and `\n` characters, or use the single-line `FIREBASE_SERVICE_ACCOUNT_JSON` string. PowerGuard's `firebase-admin.ts` automatically handles newline expansion (`.replace(/\\n/g, '\n')`).

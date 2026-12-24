@@ -24,7 +24,7 @@ Create or update `apps/android/local.properties` (gitignored). Never commit rele
 | `POWERGUARD_PROD_API_URL` | `https://api.yourdomain.com/api/` | Release HTTPS API base URL (never `localhost`) |
 | `POWERGUARD_PROD_WS_URL` | `https://api.yourdomain.com` | Release HTTPS Socket.IO URL |
 | `GOOGLE_WEB_CLIENT_ID` | `123456-abc.apps.googleusercontent.com` | Web OAuth Client ID for Credential Manager Google Sign-In (`POST /api/auth/google`) |
-| `MAPS_API_KEY` | `AIzaSy...` | Google Maps Android SDK API key for Utility Risk Map |
+| `MAPS_API_KEY` | `<your-google-maps-api-key>` | Google Maps Android SDK API key for Utility Risk Map |
 | `RELEASE_STORE_FILE` | `release-signing.jks` | Path to release keystore (relative to `apps/android/`) |
 | `RELEASE_STORE_PASSWORD` | `***` | Release keystore password |
 | `RELEASE_KEY_ALIAS` | `powerguard` | Signing key alias |
