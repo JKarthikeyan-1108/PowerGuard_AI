@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(req: NextRequest) {
+  const isSimulatorEnabled =
+    process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEMO_SIMULATOR === 'true';
+
+  if (!isSimulatorEnabled) {
+    return NextResponse.json(
+      { error: 'Simulator endpoint is disabled in production.' },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await req.json().catch(() => ({}));
     const meterId = body.meterId || 'MTR-001';
@@ -50,12 +60,21 @@ export async function POST(req: NextRequest) {
     };
 
     const baseUrl = req.nextUrl.origin;
+    const simApiKey =
+      req.headers.get('x-api-key') ||
+      process.env.IOT_DEVICE_API_KEY ||
+      process.env.SIMULATOR_API_KEY ||
+      '';
+    const ingestHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (simApiKey) {
+      ingestHeaders['x-api-key'] = simApiKey;
+    }
+
     const ingestRes = await fetch(`${baseUrl}/api/ingest`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': 'pg-sim-key-2026',
-      },
+      headers: ingestHeaders,
       body: JSON.stringify(payload),
     });
 

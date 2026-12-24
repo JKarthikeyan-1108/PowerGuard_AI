@@ -8,12 +8,15 @@
 #include <vector>
 
 // ── Ingestion Transport Settings ──────────────────────────────
+// Configure endpoint & device token at compile time via PlatformIO build_flags:
+// -DINGEST_API_URL=\"https://your-app.netlify.app/api/ingest\"
+// -DIOT_API_KEY=\"your-device-api-key\"
 #ifndef INGEST_API_URL
-#define INGEST_API_URL "http://192.168.1.100:3000/api/ingest"
+#define INGEST_API_URL ""
 #endif
 
 #ifndef IOT_API_KEY
-#define IOT_API_KEY "powerguard-iot-secret-2026"
+#define IOT_API_KEY ""
 #endif
 
 #ifndef ENABLE_HTTP_INGESTION
@@ -45,7 +48,7 @@ const size_t MAX_BUFFER_SIZE = 60; // 5 mins of 5s readings
 #endif
 
 #ifndef MQTT_BROKER
-#define MQTT_BROKER "192.168.1.100"
+#define MQTT_BROKER ""
 #endif
 
 #ifndef MQTT_PORT

@@ -17,12 +17,31 @@ export interface AuthRequest extends Request {
   };
 }
 
+function getConfiguredDeviceApiKeys(): Set<string> {
+  const keys = new Set<string>();
+  const primary = (process.env.IOT_DEVICE_API_KEY || '').trim();
+  if (primary) keys.add(primary);
+
+  const extra = (process.env.IOT_DEVICE_API_KEYS || '').split(',');
+  for (const k of extra) {
+    const trimmed = k.trim();
+    if (trimmed) keys.add(trimmed);
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    const simKey = (process.env.SIMULATOR_API_KEY || '').trim();
+    if (simKey) keys.add(simKey);
+  }
+
+  return keys;
+}
+
 export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    // Priority 0: Device API key authentication for IoT hardware/simulators
+    // Priority 0: Device API key authentication for IoT hardware/simulators (env-configured only)
     const apiKey = (req.headers['x-api-key'] || req.headers['x-device-key']) as string | undefined;
-    const validApiKey = process.env.IOT_DEVICE_API_KEY || 'powerguard-iot-secret-2026';
-    if (apiKey && (apiKey === validApiKey || apiKey === 'pg-sim-key-2026' || apiKey === 'esp32-pzem004t-key-auth')) {
+    const configuredKeys = getConfiguredDeviceApiKeys();
+    if (apiKey && configuredKeys.has(apiKey)) {
       req.user = {
         id: 'system-iot-device',
         email: 'device@powerguard.internal',

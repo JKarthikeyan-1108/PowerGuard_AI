@@ -114,9 +114,22 @@ api.interceptors.response.use(
           if (!hasSupabaseSession) {
             // Clear only non-sensitive profile cache — JWT tokens are in HttpOnly cookies
             localStorage.removeItem('user');
-            // Redirect to login; preserve current path as callbackUrl
-            const callbackUrl = encodeURIComponent(window.location.pathname + window.location.search);
-            window.location.href = `/login?callbackUrl=${callbackUrl}`;
+            await fetch('/api/auth/session', { method: 'DELETE', credentials: 'include' }).catch(
+              () => {}
+            );
+            const path = window.location.pathname;
+            const isAlreadyOnAuthPage =
+              path === '/login' ||
+              path === '/register' ||
+              path === '/reset-password' ||
+              path === '/forgot-password' ||
+              path.startsWith('/iot-monitor/login');
+            if (!isAlreadyOnAuthPage) {
+              const callbackUrl = encodeURIComponent(
+                window.location.pathname + window.location.search
+              );
+              window.location.href = `/login?callbackUrl=${callbackUrl}`;
+            }
           }
         }
         return Promise.reject(error);

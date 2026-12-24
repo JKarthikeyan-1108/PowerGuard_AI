@@ -7,15 +7,27 @@ import { readingProcessor } from '../../services/realtime/ReadingProcessor';
 
 const router = Router();
 
-const DEFAULT_IOT_API_KEYS = new Set([
-  'pg-sim-key-2026',
-  'esp32-pzem004t-key-auth',
-  process.env.IOT_DEVICE_API_KEY || 'powerguard-iot-secret-2026',
-]);
+function getConfiguredIngestKeys(): Set<string> {
+  const keys = new Set<string>();
+  const primary = (process.env.IOT_DEVICE_API_KEY || '').trim();
+  if (primary) keys.add(primary);
+
+  for (const entry of (process.env.IOT_DEVICE_API_KEYS || '').split(',')) {
+    const trimmed = entry.trim();
+    if (trimmed) keys.add(trimmed);
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    const simKey = (process.env.SIMULATOR_API_KEY || '').trim();
+    if (simKey) keys.add(simKey);
+  }
+
+  return keys;
+}
 
 async function isAuthorizedIngestKey(rawKey?: string): Promise<boolean> {
   if (!rawKey) return false;
-  if (DEFAULT_IOT_API_KEYS.has(rawKey)) return true;
+  if (getConfiguredIngestKeys().has(rawKey)) return true;
 
   try {
     const hashedKey = crypto.createHash('sha256').update(rawKey).digest('hex');

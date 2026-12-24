@@ -7,7 +7,9 @@ describe('PowerGuard Vertical Milestone E2E Test', () => {
   let testMeterSerial: string;
   let testMeterId: string;
 
+  const TEST_IOT_API_KEY = process.env.IOT_DEVICE_API_KEY || 'test-milestone-iot-key';
   beforeAll(async () => {
+    process.env.IOT_DEVICE_API_KEY = TEST_IOT_API_KEY;
     // Find or create an admin user
     const adminUser = await prisma.user.findFirst({
       where: { email: 'admin1@powerguard.io' },
@@ -111,7 +113,7 @@ describe('PowerGuard Vertical Milestone E2E Test', () => {
       const readingValue = 42.15;
       const res = await request(app)
         .post('/api/meters/reading')
-        .set('x-api-key', 'powerguard-iot-secret-2026')
+        .set('x-api-key', TEST_IOT_API_KEY)
         .send({
           serialNumber: testMeterSerial,
           value: readingValue,
@@ -145,7 +147,7 @@ describe('PowerGuard Vertical Milestone E2E Test', () => {
       const anomalyValue = 99.99;
       const res = await request(app)
         .post('/api/meters/reading')
-        .set('x-api-key', 'powerguard-iot-secret-2026')
+        .set('x-api-key', TEST_IOT_API_KEY)
         .send({
           serialNumber: testMeterSerial,
           value: anomalyValue,

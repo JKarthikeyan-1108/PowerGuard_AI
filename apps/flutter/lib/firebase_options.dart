@@ -7,6 +7,10 @@ import 'package:flutter/foundation.dart'
 /// populated via `flutterfire configure --project=powerguard-3ef68` or
 /// `--dart-define=FIREBASE_ANDROID_API_KEY=...`.
 class DefaultFirebaseOptions {
+  static const String _webApiKey = String.fromEnvironment(
+    'FIREBASE_WEB_API_KEY',
+    defaultValue: '',
+  );
   static const String _androidApiKey = String.fromEnvironment(
     'FIREBASE_ANDROID_API_KEY',
     defaultValue: '',
@@ -25,7 +29,7 @@ class DefaultFirebaseOptions {
   );
 
   static bool get isCurrentPlatformConfigured {
-    if (kIsWeb) return true;
+    if (kIsWeb) return _webApiKey.isNotEmpty;
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return _androidApiKey.isNotEmpty && _androidAppId.isNotEmpty;
@@ -51,7 +55,7 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyBDZOWIVRTrDPvlWrFwj-ejeWdI-wkJY0U',
+    apiKey: _webApiKey,
     appId: '1:823064733841:web:4e417eac4fb90dd4333730',
     messagingSenderId: '823064733841',
     projectId: 'powerguard-3ef68',

@@ -23,11 +23,23 @@ const IngestPayloadSchema = z.object({
   }).optional(),
 });
 
-const DEFAULT_API_KEYS = new Set([
-  'pg-sim-key-2026',
-  'esp32-pzem004t-key-auth',
-  process.env.IOT_DEVICE_API_KEY || 'powerguard-iot-secret-2026',
-]);
+function getConfiguredIngestKeys(): Set<string> {
+  const keys = new Set<string>();
+  const primary = (process.env.IOT_DEVICE_API_KEY || '').trim();
+  if (primary) keys.add(primary);
+
+  for (const entry of (process.env.IOT_DEVICE_API_KEYS || '').split(',')) {
+    const trimmed = entry.trim();
+    if (trimmed) keys.add(trimmed);
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    const simKey = (process.env.SIMULATOR_API_KEY || '').trim();
+    if (simKey) keys.add(simKey);
+  }
+
+  return keys;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -37,9 +49,12 @@ export async function POST(req: NextRequest) {
       req.headers.get('authorization')?.replace('Bearer ', '') ||
       new URL(req.url).searchParams.get('apiKey');
 
-    // In production, reject if not authenticated
-    const isDev = process.env.NODE_ENV !== 'production';
-    if (!apiKey || (!DEFAULT_API_KEYS.has(apiKey) && !isDev)) {
+    const configuredKeys = getConfiguredIngestKeys();
+    const allowLocalBypass =
+      process.env.NODE_ENV !== 'production' && process.env.ALLOW_LOCAL_INGEST_BYPASS === 'true';
+
+    // Always enforce API key auth in production; only allow bypass in local dev when explicitly opted in
+    if (!allowLocalBypass && (!apiKey || !configuredKeys.has(apiKey))) {
       return NextResponse.json(
         {
           error: 'Unauthorized',
@@ -137,12 +152,16 @@ export async function POST(req: NextRequest) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 2000);
+        const bridgeHeaders: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        const bridgeKey = apiKey || process.env.IOT_DEVICE_API_KEY || '';
+        if (bridgeKey) {
+          bridgeHeaders['x-api-key'] = bridgeKey;
+        }
         const bridgeRes = await fetch(`${expressUrl}/api/ingest`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': apiKey || 'pg-sim-key-2026',
-          },
+          headers: bridgeHeaders,
           body: JSON.stringify({
             ...data,
             timestamp: readingTimestamp,

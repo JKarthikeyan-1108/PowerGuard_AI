@@ -22,6 +22,9 @@ import api, { clearCsrfToken } from '@/lib/api';
 import { connectSocket, disconnectSocket } from '@/lib/socket';
 import type { User, UserRole, UserStatus } from '@/types';
 
+const isDemoAuthEnabled =
+  process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_ENABLE_DEMO_AUTH === 'true';
+
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
@@ -223,11 +226,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         } else {
           // If no active Firebase user and not explicitly a local demo session, reset
-          const isDemoSession = storedUser && (
-            storedUser.includes('consumer@powerguard.io') ||
-            storedUser.includes('admin@powerguard.io') ||
-            storedUser.includes('utility@powerguard.io')
-          );
+          const isDemoSession =
+            isDemoAuthEnabled &&
+            Boolean(
+              storedUser &&
+                (storedUser.includes('consumer@powerguard.io') ||
+                  storedUser.includes('admin@powerguard.io') ||
+                  storedUser.includes('utility@powerguard.io'))
+            );
           if (!isDemoSession) {
             setUser(null);
             localStorage.removeItem('user');
@@ -246,8 +252,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = useCallback(async (email: string, password: string): Promise<User> => {
     const trimmedEmail = email.trim().toLowerCase();
 
-    // Check offline demo credentials first for lightning-fast testing
-    if (DEMO_USERS[trimmedEmail] && (!isFirebaseConfigured || password === 'password123' || password === 'admin123')) {
+    // Check demo credentials only when demo auth is enabled AND password matches expected demo passphrase
+    if (
+      isDemoAuthEnabled &&
+      DEMO_USERS[trimmedEmail] &&
+      (password === 'password123' || password === 'admin123')
+    ) {
       const demoUser = DEMO_USERS[trimmedEmail];
       setUser(demoUser);
       localStorage.setItem('user', JSON.stringify(demoUser));
@@ -298,30 +308,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // Fallback: standard backend API if configured
+    // Standard Express backend API login
     try {
-      const { data } = await api.post<{ success: boolean; data: { user: User } }>('/auth/login', { email: trimmedEmail, password });
+      const { data } = await api.post<{ success: boolean; data: { user: User } }>('/auth/login', {
+        email: trimmedEmail,
+        password,
+      });
       const loggedInUser = data.data.user;
       setUser(loggedInUser);
       localStorage.setItem('user', JSON.stringify(loggedInUser));
       connectSocket();
       return loggedInUser;
-    } catch {
-      // Defensive fallback for standard demo
-      const fallbackUser: User = {
-        id: `usr_${Date.now()}`,
-        email: trimmedEmail,
-        firstName: trimmedEmail.split('@')[0],
-        lastName: 'User',
-        role: trimmedEmail.includes('admin') ? 'ADMIN' : trimmedEmail.includes('utility') ? 'UTILITY_OFFICER' : 'CONSUMER',
-        status: 'ACTIVE',
-        emailVerified: true,
-        createdAt: new Date().toISOString(),
-      };
-      setUser(fallbackUser);
-      localStorage.setItem('user', JSON.stringify(fallbackUser));
-      await syncSessionCookie(fallbackUser);
-      return fallbackUser;
+    } catch (err: any) {
+      const message =
+        err?.response?.data?.error ||
+        (err?.response?.status === 401 ? 'Invalid email or password.' : null) ||
+        'Invalid email or password.';
+      throw new Error(message);
     }
   }, []);
 
@@ -374,7 +377,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // Fallback demo for Google
+    // Non-production demo fallback for Google sign-in
+    if (!isDemoAuthEnabled) {
+      throw new Error('Google authentication is not configured.');
+    }
+
     const googleUser: User = {
       id: 'usr-google-demo',
       email: 'user@gmail.com',
@@ -441,7 +448,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    if (process.env.NODE_ENV !== 'production') {
+    if (isDemoAuthEnabled) {
       return { success: true, message: `Demo OTP sent to ${formattedPhone} (use 123456)` };
     }
     throw new Error('Phone authentication service is not configured.');
@@ -489,7 +496,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Demo phone verification fallback (non-production only when Firebase Phone Auth isn't active)
-    if (!isFirebaseConfigured && process.env.NODE_ENV !== 'production' && code === '123456') {
+    if (!isFirebaseConfigured && isDemoAuthEnabled && code === '123456') {
       const phoneUser: User = {
         id: `usr-ph-${Date.now()}`,
         email: `consumer-${formattedPhone.slice(-4)}@powerguard.io`,
@@ -567,34 +574,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // Fallback registration
-    const registeredUser: User = {
-      id: `usr_${Date.now()}`,
-      email: trimmedEmail,
-      firstName: registerData.firstName,
-      lastName: registerData.lastName,
-      phone: registerData.phone,
-      role: 'CONSUMER',
-      status: 'ACTIVE',
-      emailVerified: false,
-      createdAt: new Date().toISOString(),
-      consumerProfile: {
-        id: `cp_${Date.now()}`,
-        userId: `usr_${Date.now()}`,
-        accountNumber: `ACC-${Math.floor(100000 + Math.random() * 900000)}`,
-        address: registerData.address,
-        city: registerData.city,
-        state: registerData.state,
-        zipCode: registerData.zipCode,
-        tariffRate: 7.50,
-        connectionType: 'RESIDENTIAL',
-      },
-    };
-    setUser(registeredUser);
-    localStorage.setItem('user', JSON.stringify(registeredUser));
-    await syncSessionCookie(registeredUser);
-    connectSocket();
-    return registeredUser;
+    // Express backend registration, with offline mock fallback only in demo/dev mode
+    try {
+      const { data } = await api.post<{ success: boolean; data: { user: User } }>(
+        '/auth/register',
+        registerData
+      );
+      const registeredUser = data.data.user;
+      setUser(registeredUser);
+      localStorage.setItem('user', JSON.stringify(registeredUser));
+      connectSocket();
+      return registeredUser;
+    } catch (err: any) {
+      if (!isDemoAuthEnabled) {
+        throw new Error(err?.response?.data?.error || 'Registration failed.');
+      }
+      const registeredUser: User = {
+        id: `usr_${Date.now()}`,
+        email: trimmedEmail,
+        firstName: registerData.firstName,
+        lastName: registerData.lastName,
+        phone: registerData.phone,
+        role: 'CONSUMER',
+        status: 'ACTIVE',
+        emailVerified: false,
+        createdAt: new Date().toISOString(),
+        consumerProfile: {
+          id: `cp_${Date.now()}`,
+          userId: `usr_${Date.now()}`,
+          accountNumber: `ACC-${Math.floor(100000 + Math.random() * 900000)}`,
+          address: registerData.address,
+          city: registerData.city,
+          state: registerData.state,
+          zipCode: registerData.zipCode,
+          tariffRate: 7.50,
+          connectionType: 'RESIDENTIAL',
+        },
+      };
+      setUser(registeredUser);
+      localStorage.setItem('user', JSON.stringify(registeredUser));
+      await syncSessionCookie(registeredUser);
+      connectSocket();
+      return registeredUser;
+    }
   }, []);
 
   // ── 6. Logout ───────────────────────────────────────────

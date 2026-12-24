@@ -6,6 +6,7 @@ Supports normal diurnal consumption and synthetic anomaly injection.
 Sends authenticated JSON payloads to /api/ingest.
 """
 
+import os
 import sys
 import time
 import json
@@ -15,13 +16,13 @@ from datetime import datetime, timezone
 import urllib.request
 import urllib.error
 
-DEFAULT_URL = "http://localhost:3000/api/ingest"
-DEFAULT_API_KEY = "pg-sim-key-2026"
+DEFAULT_URL = os.environ.get("POWERGUARD_INGEST_URL", "http://localhost:3000/api/ingest")
+DEFAULT_API_KEY = os.environ.get("IOT_DEVICE_API_KEY", "")
 
 def parse_args():
     parser = argparse.ArgumentParser(description="PowerGuard AI IoT Sensor Simulator")
     parser.add_argument("--url", default=DEFAULT_URL, help=f"Ingestion endpoint (default: {DEFAULT_URL})")
-    parser.add_argument("--api-key", default=DEFAULT_API_KEY, help="Device API key")
+    parser.add_argument("--api-key", default=DEFAULT_API_KEY, help="Device API key (or set IOT_DEVICE_API_KEY)")
     parser.add_argument("--meter-id", default="MTR-001", help="Target Meter ID")
     parser.add_argument("--interval", type=float, default=3.0, help="Publish interval in seconds")
     parser.add_argument("--mode", choices=["auto", "normal", "bypass", "surge", "low_pf"], default="auto",

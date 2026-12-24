@@ -230,23 +230,30 @@ describe('ReadingProcessor & REST Telemetry Ingestion', () => {
     const unauth = await request(app).post('/api/ingest').send({ meterId: 'MTR-001' });
     expect(unauth.status).toBe(401);
 
-    const res = await request(app)
-      .post('/api/ingest')
-      .set('x-api-key', 'pg-sim-key-2026')
-      .send({
-        meterId: 'MTR-001',
-        voltage: 230.4,
-        current: 0.08,
-        power: 8.1,
-        powerFactor: 0.44,
-        frequency: 50.0,
-        cumulativeEnergyKwh: 120.5,
-        dataSource: 'SIMULATOR_THEFT',
-        isSimulated: true,
-      });
+    const origKey = process.env.IOT_DEVICE_API_KEY;
+    process.env.IOT_DEVICE_API_KEY = 'test-ingest-device-key';
+    try {
+      const res = await request(app)
+        .post('/api/ingest')
+        .set('x-api-key', 'test-ingest-device-key')
+        .send({
+          meterId: 'MTR-001',
+          voltage: 230.4,
+          current: 0.08,
+          power: 8.1,
+          powerFactor: 0.44,
+          frequency: 50.0,
+          cumulativeEnergyKwh: 120.5,
+          dataSource: 'SIMULATOR_THEFT',
+          isSimulated: true,
+        });
 
-    expect(res.status).toBe(201);
-    expect(res.body.meterId).toBe('MTR-001');
+      expect(res.status).toBe(201);
+      expect(res.body.meterId).toBe('MTR-001');
+    } finally {
+      if (origKey === undefined) delete process.env.IOT_DEVICE_API_KEY;
+      else process.env.IOT_DEVICE_API_KEY = origKey;
+    }
     expect(meterCreateSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
